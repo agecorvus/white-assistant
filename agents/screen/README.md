@@ -1,45 +1,58 @@
-# Vigía de pantalla: White mira tu pantalla
+# Screen watcher: White looks at your screen
 
-White mira la **ventana activa** del PC para avisarte de errores de programación y fallos
-de ciberseguridad mientras trabajas (Laboratorio White §11). Para pararlo:
+White looks at the **active window** of your PC to warn you about programming errors and security
+slips while you work. To stop it:
 
-- Por voz o chat: «deja de mirar mi pantalla», «no mires mi pantalla» (o «modo privado»).
-- **Ctrl+Alt+P** en Windows, o un clic en el indicador de arriba a la derecha.
-- Panel → tarjeta «Pantalla» → «Dejar de mirar».
+- By voice or chat: "stop watching my screen", "don't watch my screen".
+- **Ctrl+Alt+P** on Windows, or a click on the indicator at the top right.
+- Panel -> "Screen" card -> "Stop looking".
 
-Volver a mirar solo se puede desde White («mira mi pantalla» o el panel): el PC puede
-parar, pero no encender.
+Looking again is only possible from White ("watch my screen" or the panel): the PC can stop it,
+never start it.
 
-## Qué se protege
+## What is protected
 
-- **Indicador siempre visible** mientras mira: «● White mira» (cian), «❚❚ privado» (ámbar),
-  «○ White no mira» (gris).
-- **Ventanas privadas**: gestores de contraseñas, banca, pagos, inicios de sesión, UAC y la
-  pantalla bloqueada. Ahí ni siquiera captura. Si no puede saber qué ventana es (algunos
-  escritorios Wayland), tampoco captura.
-- La captura viaja **solo por la LAN** al TrueNAS, que lee el texto con Tesseract y lo tira.
-  Nada se guarda en disco ni en el registro: solo en memoria, y se olvida a los 10 minutos o
-  al dejar de mirar. Contraseñas, tokens y claves se tapan con *** antes de nada.
-- **Sin gastar IA**: los avisos salen de reglas locales. La IA solo entra si se lo pides
-  («explícame lo de mi pantalla»), y cuenta en el gasto como cualquier pregunta.
+- **The indicator is always visible** while it looks: "● White is looking" (cyan), "❚❚ private"
+  (amber), "○ White is not looking" (grey).
+- **Private windows**: password managers, banking, payments, logins, UAC and the locked screen. It
+  does not even capture them. If it cannot tell which window is in front (some Wayland desktops), it
+  does not capture either. Add your own words with `PRIVATE_WORDS`.
+- The capture travels **only over your LAN** to the server, which reads the text with Tesseract and
+  throws the image away. Nothing is written to disk or to the log: it stays in memory only and is
+  forgotten after 10 minutes or when it stops looking. Passwords, tokens and keys are masked with
+  *** before anything else.
+- **No AI spend**: the warnings come from local rules. The AI is used only if you ask ("explain
+  what is on my screen"), and it counts as any other question.
 
-## Instalar en Windows 11
+## Install on Windows 11
 
-1. Python 3 de python.org (marca «Add to PATH»). No hace falta nada más.
-2. Copia esta carpeta (`agents/screen`) al PC, por ejemplo a `C:\White\pantalla`.
-3. En el panel: Red y agentes → PC → **Token** (token propio del equipo). Copia
-   `watcher.env.example` a `watcher.env` y pon el token en `AGENT_TOKEN`.
-4. Prueba sin enviar nada: `python screen_watcher.py --config watcher.env --probar`.
-5. Doble clic en `begin_watcher.bat`. Para que arranque con Windows: Win+R →
-   `shell:startup` → acceso directo a `begin_watcher.bat`.
+1. Python 3 from python.org (tick "Add to PATH"). Nothing else is needed.
+2. Copy this folder (`agents/screen`) to the PC, for example to `C:\\White\\screen`.
+3. In the panel: Network and agents -> PC -> **Token** (the PC's own token). Copy
+   `watcher.env.example` to `watcher.env` and put the token in `AGENT_TOKEN`.
+4. Try it without sending anything: `python screen_watcher.py --config watcher.env --try-out`.
+5. Double click `begin_watcher.bat`. To start it with Windows: Win+R -> `shell:startup` -> a
+   shortcut to `begin_watcher.bat`.
 
-## Instalar en Fedora
+## Install on Fedora
 
 ```bash
 sudo dnf install python3-tkinter xdotool
 ```
 
-Con KDE en Wayland hace falta `kdotool` (para saber la ventana) y `spectacle` (ya viene).
-GNOME en Wayland no deja saber la ventana activa: el vigía se queda en «no sé qué ventana
-es» y no captura. Atajo para parar: crea uno en el escritorio que ejecute
-`python3 screen_watcher.py --config watcher.env --parar`.
+With KDE on Wayland you need `kdotool` (to know the window) and `spectacle` (already there).
+GNOME on Wayland does not tell which window is active: the watcher stays on "unknown window" and
+does not capture. To stop it from the keyboard, create a desktop shortcut that runs
+`python3 screen_watcher.py --config watcher.env --stop`.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `screen_watcher.py` | Entry point and options |
+| `watcher.py` | The loop: decides whether to capture and tells White |
+| `privacy.py` | Windows that are never captured |
+| `capture_windows.py`, `capture_linux.py`, `window.py` | Active window and screenshot |
+| `images.py` | PNG and change detection |
+| `brain_client.py` | Calls to White |
+| `indicator.py` | The always-visible indicator |
