@@ -1,13 +1,13 @@
-// Esfera viva de White: una red de nodos y líneas brillantes con polvo de
-// luz orbitando y pulsos que corren por las aristas (el «cerebro» de las
-// películas). Canvas 2D, sin dependencias. Todo el color sale de `col` (el
-// selector de color del panel); no hay acentos propios.
+// White's living sphere: a network of glowing nodes and lines with light dust
+// orbiting and pulses running along the edges (the "brain" from the
+// films). Canvas 2D, no dependencies. All the colour comes from `col` (the
+// panel's colour picker); there are no accents of its own.
 //
-// Lo que ve el usuario:
-//  - reposo: deriva lenta, respiración suave y algún pulso suelto;
-//  - escuchando: la red se abre un poco y se acelera;
-//  - pensando: mucha agitación, chispas en los nodos y pulsos por todas partes;
-//  - hablando: los pulsos y el núcleo laten con la amplitud de la voz.
+// What the user sees:
+//  - idle: slow drift, soft breathing and the odd loose pulse;
+//  - listening: the network opens a little and speeds up;
+//  - thinking: lots of agitation, sparks on the nodes and pulses everywhere;
+//  - speaking: the pulses and the core beat with the amplitude of the voice.
 
 export const HOLO = {
   idle:     { vel: 0.35, opens: 0,     agit: 0.2, pulses: 14, sparks: 0.4 },
@@ -24,7 +24,7 @@ const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[
 const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${clamp(a).toFixed(3)})`;
 
-// Esfera de Fibonacci: reparte n puntos con densidad uniforme.
+// Fibonacci sphere: spreads n points with uniform density.
 function createNodes(n) {
   const gold = Math.PI * (3 - Math.sqrt(5));
   const nodes = [];
@@ -35,7 +35,7 @@ function createNodes(n) {
     nodes.push({
       dx: Math.cos(a) * rad, dy: y, dz: Math.sin(a) * rad,
       phase: random(0, 6.283),
-      // deriva propia: frecuencias y fases distintas en cada eje
+      // own drift: different frequencies and phases on each axis
       f: [random(0.3, 0.9), random(0.3, 0.9), random(0.3, 0.9)],
       p: [random(0, 6.283), random(0, 6.283), random(0, 6.283)],
       amp: random(0.05, 0.11),
@@ -46,7 +46,7 @@ function createNodes(n) {
   return nodes;
 }
 
-// Cada nodo se une a sus k vecinos más próximos (por producto escalar).
+// Each node joins its k nearest neighbours (by dot product).
 function createNetwork(nodes, k = 3) {
   const n = nodes.length;
   const vec = Array.from({ length: n }, () => []);
@@ -72,7 +72,7 @@ function createNetwork(nodes, k = 3) {
   return { vec, edges: Uint16Array.from(edges) };
 }
 
-// Polvo de luz: partículas que giran alrededor de la esfera en órbitas inclinadas.
+// Light dust: particles circling the sphere in tilted orbits.
 function createDust(n) {
   const p = [];
   for (let i = 0; i < n; i++) {
@@ -97,8 +97,8 @@ export function createHolo() {
   return {
     nodes, vec, edges,
     dust: createDust(mobile ? 600 : 1200),
-    px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n), // posición 3D de cada nodo
-    sx: new Float32Array(n), sy: new Float32Array(n), sz: new Float32Array(n), // posición en pantalla
+    px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n), // 3D position of each node
+    sx: new Float32Array(n), sy: new Float32Array(n), sz: new Float32Array(n), // position on screen
     flash: new Float32Array(n),
     pulses: [],
     clock: 0, vel: 0.35, turn: 0, opens: 0, agit: 0.2, goal: 14, sparks: 0.4,
@@ -122,7 +122,7 @@ export function updateHolo(h, status, dt, amp, reduced) {
   h.clock += dt * h.vel;
   h.turn += dt * h.vel;
 
-  // pulsos: avanzan por la red y saltan a un vecino al llegar
+  // pulses: they travel along the network and jump to a neighbour on arrival
   const pulses = h.pulses;
   for (let m = pulses.length - 1; m >= 0; m--) {
     const p = pulses[m];
@@ -136,12 +136,12 @@ export function updateHolo(h, status, dt, amp, reduced) {
       p.i = p.j; p.j = sig; p.f = 0;
     }
   }
-  // reponer hasta el objetivo (la voz añade más)
+  // refill up to the target (the voice adds more)
   const meta = Math.min(MAX_PULSES, h.goal + amp * 40);
   let missing_items = Math.min(6, Math.ceil(meta - pulses.length));
   while (missing_items-- > 0 && Math.random() < Math.min(1, dt * 12 + 0.1)) pulses.push(freshPulse(h));
 
-  // chispas: nodos que se encienden un instante
+  // sparks: nodes that light up for an instant
   const nSparks = h.sparks * dt * 20;
   let c = Math.floor(nSparks) + (Math.random() < nSparks % 1 ? 1 : 0);
   while (c-- > 0) h.flash[(Math.random() * h.nodes.length) | 0] = 1;
@@ -165,13 +165,13 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
   const resp = Math.max(0.05, breathes == null ? 1 : breathes);
   const n = h.nodes.length;
   const rt = h.clock;
-  const wave = 0.08 + amp * 0.12 + h.agit * 0.03; // amplitud del flujo radial
+  const wave = 0.08 + amp * 0.12 + h.agit * 0.03; // amplitude of the radial flow
   const scale = 1 + h.opens;
 
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
 
-  // --- resplandor de fondo ---
+  // --- background glow ---
   const rh = R * 1.9 * resp;
   let g = radialSafe(ctx, cx, cy, 0, cx, cy, rh);
   g.addColorStop(0, rgba(col, 0.22 * brightness));
@@ -180,7 +180,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(cx, cy, rh, 0, 6.2832); ctx.fill();
 
-  // --- posición de cada nodo: flujo radial + deriva propia ---
+  // --- position of each node: radial flow + own drift ---
   for (let i = 0; i < n; i++) {
     const d = h.nodes[i];
     const r = scale * (1 + wave * Math.sin(rt * 1.6 + d.phase + (d.dx * d.axis[0] + d.dy * d.axis[1] + d.dz * d.axis[2]) * 3));
@@ -192,7 +192,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     h.sx[i] = q[0]; h.sy[i] = q[1]; h.sz[i] = q[2];
   }
 
-  // --- aristas: tres cubos de profundidad, un trazo por cubo ---
+  // --- edges: three depth buckets, one stroke per bucket ---
   const ar = h.edges;
   const cubes = [[], [], []];
   for (let e = 0; e < ar.length; e += 2) {
@@ -213,8 +213,8 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     ctx.stroke();
   }
 
-  // --- nodos: puntos por cubo de profundidad ---
-  if (!(R > 1)) return; // lienzo aún sin tamaño: nada que dibujar
+  // --- nodes: points by depth bucket ---
+  if (!(R > 1)) return; // canvas still has no size: nothing to draw
   const base = R * 0.018;
   const nCube = [[], [], []];
   for (let i = 0; i < n; i++) {
@@ -234,7 +234,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     ctx.fill();
   }
 
-  // --- chispas: nodos que se encienden con halo ---
+  // --- sparks: nodes that light up with a halo ---
   for (let i = 0; i < n; i++) {
     const f = h.flash[i];
     if (f < 0.05) continue;
@@ -247,7 +247,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     ctx.beginPath(); ctx.arc(h.sx[i], h.sy[i], rr, 0, 6.2832); ctx.fill();
   }
 
-  // --- pulsos de luz que viajan por las aristas ---
+  // --- light pulses travelling along the edges ---
   if (h.pulses.length) {
     ctx.strokeStyle = rgba(light_shade, 0.75 * brightness);
     ctx.lineWidth = width * 1.8;
@@ -281,7 +281,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     ctx.fill();
   }
 
-  // --- polvo de luz orbitando ---
+  // --- orbiting light dust ---
   const pol = h.dust;
   const dtp = h.clock;
   const batches = [[], []];
@@ -291,7 +291,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     let x = Math.cos(a) * p.r;
     let z = Math.sin(a) * p.r;
     let y = p.alt * Math.sin(a * 2 + p.node);
-    // inclinar la órbita alrededor del eje X
+    // tilt the orbit around the X axis
     const ci = Math.cos(p.inc), yes = Math.sin(p.inc);
     const y2 = y * ci - z * yes;
     const z2 = y * yes + z * ci;
@@ -308,7 +308,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
     }
   }
 
-  // --- núcleo: blanco muy brillante con resplandor de color ---
+  // --- core: very bright white with a coloured glow ---
   const heartbeat = Math.max(0.1, 1 + amp * 0.5 + 0.05 * Math.sin(t * 2.2));
   const rn = R * 0.32 * heartbeat * resp;
   g = radialSafe(ctx, cx, cy, 0, cx, cy, rn * 2.6);
@@ -322,7 +322,7 @@ export function drawHolo(ctx, h, { project, cx, cy, R, col, t, amp, liveliness: 
   ctx.restore();
 }
 
-// Degradado radial a prueba de radios negativos o no finitos (el lienzo lanza error si r < 0).
+// Radial gradient that survives negative or non-finite radii (the canvas throws if r < 0).
 function radialSafe(ctx, x0, y0, r0, x1, y1, r1) {
   const ok = (r) => (Number.isFinite(r) && r > 0 ? r : 0);
   return ctx.createRadialGradient(x0, y0, ok(r0), x1, y1, Math.max(ok(r1), 0.01));

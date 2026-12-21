@@ -1,21 +1,21 @@
-// Modo voz («altavoces conectados»): solo el núcleo a pantalla completa, sin chat
-// escrito. White contesta en voz alta y la esfera se mueve con lo que dice.
+// Voice mode ("speakers connected"): only the core, full screen, without the written
+// chat. White answers out loud and the sphere moves with what it says.
 //
-// La voz es siempre la del servidor (ElevenLabs, voz femenina fija; Kokoro/Piper de reserva). En la fase 6
-// llegará la de Piper desde el servicio de voz; solo habrá que cambiar decir().
-// Se enciende y apaga con el botón 🔊 (o la tecla V fuera del campo de texto) y
-// se recuerda en este navegador.
+// The voice always comes from the server (/api/voice); to change the engine only say()
+// and the server would need to change.
+// Turn it on and off with the 🔊 button (or the V key outside the text field);
+// it always starts off.
 
 import { token } from "./api.js";
 
 const KEY = "white.speakers";
 const CAPTION = { idle: "En espera", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 
-// Lo que no se lee en voz alta: marcas de formato, enlaces, rutas largas y emojis.
+// What is not read out loud: formatting marks, links, long paths and emojis.
 export function forReading(text) {
   return String(text || "")
     .replace(/```[\s\S]*?```/g, " ")
-    .replace(/https?:\/\/\S+/g, "el enlace")
+    .replace(/https?:\/\/\S+/g, "the link")
     .replace(/[*_`#>|]/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, "")
@@ -23,9 +23,9 @@ export function forReading(text) {
     .trim();
 }
 
-// Envolvente del WAV (PCM de 16 bits): un valor de 0 a 1 cada 25 ms, para que la bola siga la voz real.
-// «Para», «cállate», «silencio»…: se corta la voz al momento, sin preguntarle nada al cerebro.
-export const COMMAND_HUSH = /^\s*(?:oye\s+)?(?:(?:white|white)[\s,]+)?(?:para|parar|calla|callate|c[aá]llate|c[aá]lla|silencio|basta|stop|detente|det[eé]n|ya vale|ya est[aá]|c[aá]llate ya|para ya|para ya white|shh+)(?:\s+(?:ya|white|un momento|ahora|por favor|de hablar))*[\s.!¡¿?]*$/i;
+// Envelope of the WAV (16-bit PCM): one value from 0 to 1 every 25 ms, so the orb follows the real voice.
+// "Stop", "be quiet", "silence"…: the voice is cut at once, without asking the brain anything.
+export const COMMAND_HUSH = /^\s*(?:hey\s+)?(?:white[\s,]+)?(?:stop|stop it|stop talking|quiet|be quiet|hush|silence|shut up|enough|that'?s enough|shh+)(?:\s+(?:now|white|please|talking|for a moment))*[\s.!?]*$/i;
 
 export function envelope(buf) {
   try {
@@ -56,7 +56,7 @@ export class ModeVoice {
     this.orb = orb;
     this.$ = $;
     this.active = false;
-    this._gen = 0;   // sube cada vez que se calla: lo que estaba por sonar deja de sonar
+    this._gen = 0;   // goes up on every hush: whatever was about to sound no longer does
     this.start = Date.now();
     this.exchanges = 0;
     this.latency = null;
@@ -65,12 +65,12 @@ export class ModeVoice {
     if (this.synthesis) {
       const choose = () => {
         const voices = this.synthesis.getVoices();
-        this.chosenVoice = voices.find((v) => v.lang === "es-ES") || voices.find((v) => v.lang?.startsWith("es")) || null;
+        this.chosenVoice = voices.find((v) => v.lang === "en-US") || voices.find((v) => v.lang?.startsWith("en")) || null;
       };
       choose();
       this.synthesis.addEventListener?.("voiceschanged", choose);
     }
-    for (const id of ["btn-speakers", "hud-salir"]) {
+    for (const id of ["btn-speakers", "hud-exit"]) {
       $(id)?.addEventListener("click", () => this.activate(!this.active));
     }
     document.addEventListener("keydown", (ev) => {
@@ -82,11 +82,11 @@ export class ModeVoice {
         ev.preventDefault();
         this.data();
       } else if (this.active && !typing && ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey) {
-        $("text").focus();   // en modo voz, escribir en cualquier sitio va a la orden
+        $("text").focus();   // in voice mode, typing anywhere goes to the command box
       }
     });
     setInterval(() => this._hud(), 500);
-    // Vigilante: «hablando» sin audio real durante más de 3 s es un estado atascado; se vuelve a reposo.
+    // Watchdog: "speaking" without real audio for more than 3 s is a stuck state; back to idle.
     let withoutAudio = 0;
     setInterval(() => {
       const sounds = (this.audio && !this.audio.paused && !this.audio.ended) || this.source || window.speechSynthesis?.speaking;
@@ -95,17 +95,17 @@ export class ModeVoice {
         if (withoutAudio >= 3) { withoutAudio = 0; this.hush(); }
       } else withoutAudio = 0;
     }, 1000);
-    // Punto 16: el panel arranca siempre sin audio; solo lo activa un botón explícito.
-    try { localStorage.removeItem(KEY); } catch { /* da igual */ }
+    // The panel always starts without audio; only an explicit button turns it on.
+    try { localStorage.removeItem(KEY); } catch { /* does not matter */ }
     this.activate(false, false);
   }
 
-  // Hablaste por el micrófono: White contesta en voz alta aunque no esté el modo altavoces.
-  // El enunciado mudo desbloquea la síntesis en iOS (solo se permite tras un toque).
+  // You spoke through the microphone: White answers out loud even without speaker mode.
+  // The silent utterance unlocks speech synthesis on iOS (only allowed after a touch).
   unlock() {
     this.byVoice = true;
-    if (this.audio) this.audio.volume = 1;   // volumen siempre al máximo
-    if (!this.audio) {   // un solo <audio> desbloqueado con el toque: iOS deja reutilizarlo después
+    if (this.audio) this.audio.volume = 1;   // volume always at maximum
+    if (!this.audio) {   // a single <audio> unlocked by the touch: iOS lets it be reused later
       this.audio = new Audio();
       this.audio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
       this.audio.play().catch(() => {});
@@ -113,15 +113,15 @@ export class ModeVoice {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (Ctx) { this.ctx = this.ctx || new Ctx(); this.ctx.resume?.(); }
-    } catch { /* da igual */ }
+    } catch { /* does not matter */ }
     if (!this.synthesis || this._unlocked) return;
-    this._unlocked = true;
+    } catch { /* does not matter */ }
     const u = new SpeechSynthesisUtterance(".");
     u.volume = 0.01;
     this.synthesis.speak(u);
   }
 
-  // Datos de las esquinas (sesión, latencia…): ocultos salvo que el usuario los pida.
+  // Corner data (session, latency…): hidden unless the user asks for it.
   data(yes) {
     document.body.classList.toggle("data", yes === undefined ? !document.body.classList.contains("data") : Boolean(yes));
   }
@@ -134,19 +134,19 @@ export class ModeVoice {
     if (b) {
       b.classList.toggle("active", this.active);
       b.setAttribute("aria-pressed", String(this.active));
-      b.title = this.active ? "Altavoces: White habla y no se ve el chat (V)" : "Conectar altavoces: modo voz (V)";
+      b.title = this.active ? "Speakers: White talks and the chat is hidden (V)" : "Connect speakers: voice mode (V)";
     }
     if (!this.active) this.hush();
     this._hud();
   }
 
-  // Antes de mandar una orden: para medir lo que tarda la respuesta.
+  // Before sending a command: to measure how long the answer takes.
   kick_off() {
     this.hush();
     this._t0 = performance.now();
   }
 
-  // White contesta: con altavoces se oye; sin ellos, solo se mueve la esfera.
+  // White answers: with speakers you hear it; without them, only the sphere moves.
   say(text) {
     if (this._t0) {
       this.latency = Math.round(performance.now() - this._t0);
@@ -154,18 +154,18 @@ export class ModeVoice {
       this.exchanges += 1;
     }
     const clean = forReading(text);
-    // Siempre con la voz del servidor (una sola voz, de mujer): también lo que se escribe en el chat.
+    // Always with the server voice (a single voice), also for what is typed in the chat.
     if (!clean || !this.audio) {
       this.orb.speakText(text);
       return;
     }
-    // iOS pierde el enunciado si se habla justo tras cancel(), y tras el micrófono tarda en devolver el altavoz.
-    this.synthesis?.cancel();   // por si quedara algo de una voz del navegador
+    // iOS drops the utterance if you speak right after cancel(), and after the microphone it is slow to give the speaker back.
+    this.synthesis?.cancel();   // in case something from a browser voice is left
     const gen = this._gen;
     if (gen === this._gen) this._speak(clean);
   }
 
-  // Parte el texto en frases (la primera suena enseguida y las demás se piden mientras tanto).
+  // Splits the text into sentences (the first plays at once and the rest are requested meanwhile).
   _phrases(text) {
     const f = text.match(/[^.!?;:\n]+[.!?;:]*\s*/g) || [text];
     const res = [];
@@ -180,7 +180,7 @@ export class ModeVoice {
 
   _askVoice(text) {
     const ctl = new AbortController();
-    const t = setTimeout(() => ctl.abort(), 15000);   // sin respuesta en 15 s: se descarta, no se queda colgado
+    const t = setTimeout(() => ctl.abort(), 15000);   // no answer in 15 s: dropped, so it does not hang
     return fetch("/api/voice", {
       method: "POST", signal: ctl.signal,
       headers: { Authorization: `Bearer ${token.read()}`, "Content-Type": "application/json" },
@@ -188,20 +188,20 @@ export class ModeVoice {
     }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).finally(() => clearTimeout(t));
   }
 
-  // Voz de Piper desde el servidor (suena en el iPhone); si falla, la del navegador.
+  // Voice from the server (also plays on iPhone).
   async _speakServer(clean) {
     const gen = this._gen;
     const phrases = this._phrases(clean);
     const orders = phrases.map((f) => { const p = this._askVoice(f); p.catch(() => {}); return p; });
     for (let i = 0; i < phrases.length; i++) {
       const data = await orders[i];
-      if (gen !== this._gen) return;   // mientras llegaba el audio, le dijeron que se callara
+      if (gen !== this._gen) return;   // it was told to be quiet while the audio was arriving
       await this._touch(data, phrases[i], gen, i === phrases.length - 1);
       if (gen !== this._gen) return;
     }
   }
 
-  // Toca un WAV y devuelve la promesa cuando termina.
+  // Plays a WAV and returns a promise that resolves when it ends.
   _touch(data, text, gen, last) {
     return new Promise(async (ready, bad) => {
       let closed = false, guard = null;
@@ -211,10 +211,10 @@ export class ModeVoice {
         if (last && gen === this._gen) { this.orb.hush?.(); this.orb.status("idle"); }
         ready();
       };
-      this._closeTouch = end;   // callar() la cierra: así nunca queda una promesa colgada
-      // Si el audio no termina (móvil que lo suspende, evento perdido), se da por acabado: duración + margen.
+      this._closeTouch = end;   // hush() closes it: that way no promise is ever left hanging
+      // If the audio never ends (phone suspends it, lost event), it is considered done: duration + margin.
       guard = setTimeout(end, Math.max(6000, (envelope(data).length * 0.025 + 4) * 1000));
-      try {   // 1.º un <audio> normal (desbloqueado con el toque)
+      try {   // 1st: a normal <audio> (unlocked by the touch)
         const url = URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
         const a = this.audio;
         const env = envelope(data);
@@ -232,7 +232,7 @@ export class ModeVoice {
         a.src = url;
         a.muted = false; a.volume = 1;
         await a.play();
-      } catch (e1) {   // 2.º Web Audio: decodifica el WAV y lo toca sin pasar por <audio>
+      } catch (e1) {   // 2nd: Web Audio, decodes the WAV and plays it without <audio>
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) throw e1;
@@ -243,7 +243,7 @@ export class ModeVoice {
           const source = this.source = this.ctx.createBufferSource();
           source.buffer = buf;
           const g = this.ctx.createGain();
-          g.gain.value = 1.6;   // un poco de ganancia fija: nunca más bajo
+          g.gain.value = 1.6;   // a bit of fixed gain: never quieter
           source.connect(g); g.connect(this.ctx.destination);
           source.onended = end;
           this.orb.speakText(text);
@@ -253,25 +253,25 @@ export class ModeVoice {
     });
   }
 
-  // Una sola voz: la del servidor. Si falla, no se mezcla otra (la del navegador): se avisa y se mueve la esfera.
+  // A single voice: the server's. If it fails, no other is mixed in: it says so and the sphere moves.
   _speak(clean) {
     this._speakServer(clean).catch((e) => {
-      window.showLast?.(`La voz de White no suena (${e.name || e.message}).`);
+      window.showLast?.(`White's voice is not playing (${e.name || e.message}).`);
       this.orb.speakText(clean);
     });
   }
 
   hush() {
     this._gen += 1;
-    window.dispatchEvent(new Event("white-hush"));   // también corta una simulación en marcha
+    window.dispatchEvent(new Event("white-hush"));   // also cuts a running simulation
     this.synthesis?.cancel();
-    try { this.source?.stop(); } catch { /* ya parada */ }
+    try { this.source?.stop(); } catch { /* already stopped */ }
     this.source = null;
-    if (this.audio) { this.audio.onended = this.audio.onerror = null; try { this.audio.pause(); } catch { /* da igual */ } }
+    try { this.source?.stop(); } catch { /* already stopped */ }
     this._closeTouch?.();
-    this.orb.hush?.();   // ?.: una bola.js vieja en caché no rompe el panel
+    if (this.audio) { this.audio.onended = this.audio.onerror = null; try { this.audio.pause(); } catch { /* does not matter */ } }
     if (this.orb.statusCurrent === "speaking") this.orb.status("idle");
-  }
+  this.orb.hush?.();   // ?.: an old orb.js in the cache does not break the panel
 
   _hud() {
     if (!this.active) return;
@@ -281,7 +281,7 @@ export class ModeVoice {
     put("hud-session", `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`);
     put("hud-exchanges", String(this.exchanges).padStart(2, "0"));
     put("hud-latency", this.latency === null ? "—" : `${this.latency} ms`);
-    put("hud-hour", new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }));
+    put("hud-hour", new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
     put("hud-voice", "White");
   }
 }

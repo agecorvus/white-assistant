@@ -1,11 +1,11 @@
-// Modelos 3D de las piezas del catálogo ampliado (piezas_ampliadas.py).
+// 3D models of the parts of the extended catalogue (extended_parts.py).
 //
-// Mismo contrato que MODULOS en modelos3d.js: cada función recibe (modelo, grupo),
-// añade las mallas y devuelve la altura a la que se engancha el cable. Los pines
-// del catálogo no se mueven (los usa el simulador).
+// Same contract as MODULES in models3d.js: each function receives (model, group),
+// adds the meshes and returns the height where the wire hooks on. The catalogue
+// pins are not moved (the simulator uses them).
 //
-// Recibe de modelos3d.js las ayudas de los módulos (placa con cabecera,
-// serigrafía, sensor pequeño...) para no importarlas en círculo.
+// Receives the module helpers from models3d.js (board with header,
+// silkscreen, small sensor...) so as not to import them in a circle.
 
 import * as THREE from "../../vendor/three.module.min.js";
 import {
@@ -17,7 +17,7 @@ const METAL = () => mat(0xc3c9cf, { roughness: 0.32, metal: 0.95 });
 const BLUE_TRIMMER = () => mat(0x1d5bbf, { roughness: 0.45 });
 const TERMINAL_BLOCK = () => mat(0x2a7fd6, { roughness: 0.5 });
 
-// Colores de las bandas de una resistencia (4 bandas: dos cifras, multiplicador y oro).
+// Colours of a resistor's bands (4 bands: two digits, multiplier and gold).
 const BANDS = [0x111111, 0x6b3a1a, 0xcc2222, 0xff8c1a, 0xf2d21b, 0x2f9e44, 0x1c5fd6, 0x7a3fb8, 0x8a8a8a, 0xf2f2f2];
 function ringsRes(ohmios) {
   return bands(ohmios).map((c, i) => [-0.2 + i * 0.12 + (i === 3 ? 0.08 : 0), c]);
@@ -28,9 +28,9 @@ function bands(ohmios) {
   return [BANDS[+txt[0]], BANDS[+(txt[1] ?? 0)], BANDS[ceros], 0xd4af37];
 }
 
-// Cuerpo axial (resistencia, diodo) montado de pie, como se pincha cuando los
-// agujeros están a dos pasos: el cuerpo sobre el pin «a» y la pata de «b»
-// subiendo por arriba y bajando en curva.
+// Axial body (resistor, diode) mounted upright, as it is plugged in when the
+// holes are two steps apart: the body over pin "a" and the leg of "b"
+// going up over the top and curving down.
 function axial(model, g, { color, rings, radio = 0.1, length = 0.62 }) {
   const [a, b] = model.pins;
   const xa = a.x, za = a.z || 0, xb = b.x, zb = b.z || 0;
@@ -45,7 +45,7 @@ function axial(model, g, { color, rings, radio = 0.1, length = 0.62 }) {
     const gold = c === 0xd4af37;
     const band = new THREE.Mesh(new THREE.CylinderGeometry(radio * 1.06, radio * 1.06, width, 24),
       mat(c, { roughness: gold ? 0.3 : 0.5, metal: gold ? 0.7 : 0 }));
-    band.position.set(xa, yc - y, za);  // y positiva = hacia abajo desde el centro
+    band.position.set(xa, yc - y, za);  // positive y = downwards from the centre
     g.add(band);
   }
   leg(g, xa, base, za, xa, 0, za);
@@ -58,7 +58,7 @@ function axial(model, g, { color, rings, radio = 0.1, length = 0.62 }) {
   return 0.03;
 }
 
-// Encapsulado TO-92 (transistor, LM35): media luna negra con rótulo en la cara plana.
+// TO-92 package (transistor, LM35): black half-moon with a label on the flat face.
 function to92(model, g, caption) {
   const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.48, 24, 1, false, Math.PI / 2, Math.PI),
     mat(0x1e1e20, { roughness: 0.6 }));
@@ -75,7 +75,7 @@ function to92(model, g, caption) {
   return 0.03;
 }
 
-// Matriz de puntos o dígitos dibujada en una textura (pantallas LED).
+// Dot matrix or digits drawn on a texture (LED displays).
 function textLed(key, w, d, draw) {
   return texture(key, w, d, (c, aX, aY, u) => {
     c.fillStyle = "#08080a"; c.fillRect(0, 0, 4000, 4000);
@@ -83,7 +83,7 @@ function textLed(key, w, d, draw) {
   }, 160);
 }
 
-// Un relé azul con su borna de tornillos, en la posición x.
+// A blue relay with its screw terminal, at position x.
 function relayBlue(g, x, z) {
   g.add(box(1.5, 1.5, 1.85, mat(0x1d5bbf, { roughness: 0.4 }), x, G, z));
   const tex = texture("srd05v", 1.5, 1.85, (c, aX, aY, u) => {
@@ -96,7 +96,7 @@ function relayBlue(g, x, z) {
 }
 
 function terminal_block(g, x, z, n, { turn = false } = {}) {
-  // Borna de tornillos azul de n vías (a lo largo de x, o de z si `giro`).
+  // Blue n-way screw terminal (along x, or along z if `turn`).
   const length = n * 0.5;
   g.add(box(turn ? 0.8 : length, 0.95, turn ? length : 0.8, TERMINAL_BLOCK(), x, G, z));
   for (let k = 0; k < n; k++) {
@@ -107,7 +107,7 @@ function terminal_block(g, x, z, n, { turn = false } = {}) {
   }
 }
 
-// Malla metálica de los sensores de gas MQ sobre su base de baquelita.
+// Metal mesh of the MQ gas sensors on their bakelite base.
 function capsuleMQ(g, x, z) {
   g.add(cylinder(0.95, 0.18, mat(0x3b2a1e, { roughness: 0.7 }), x, G, z, 32));
   const mesh = texture("mesh_mq", 1.6, 1.6, (c, aX, aY, u) => {
@@ -129,7 +129,7 @@ function capsuleMQ(g, x, z) {
   g.add(cylinder(0.87, 0.06, METAL(), x, G + 1.15, z, 40));
 }
 
-// Módulo con comparador LM393: trimmer azul, chip y dos LED (llama, lluvia, reed...).
+// Module with LM393 comparator: blue trimmer, chip and two LEDs (flame, rain, reed...).
 function comparator(g, x, z) {
   g.add(box(0.6, 0.45, 0.6, BLUE_TRIMMER(), x, G, z));
   g.add(cylinder(0.15, 0.05, mat(0xe8d48a, { metal: 0.6, roughness: 0.3 }), x, G + 0.45, z, 16));
@@ -138,18 +138,18 @@ function comparator(g, x, z) {
   smd(g, x + 0.75, z + 0.45, G, { kind: "led", color: 0x4cff6a });
 }
 
-// Placa colectora del sensor de lluvia (YL-83, 5,4 × 4 cm): dos peines de pistas
-// niqueladas entrelazados, dos pines y dos cables hasta el módulo, que va aparte.
-// Se coloca detrás del módulo (los pines del módulo están en el borde delantero).
+// Collector board of the rain sensor (YL-83, 5.4 × 4 cm): two interleaved combs
+// of nickel-plated tracks, two pins and two wires to the module, which is separate.
+// It goes behind the module (the module's pins are on the front edge).
 function boardRain(g, model) {
   const [, , d] = model.size;
   const w = 5.4, f = 4.0, zc = -d / 2 - 1.0 - f / 2;
   g.add(box(w, G, f, mat(0x1d4fa8, { roughness: 0.5 }), 0, 0, zc));
   const tex = texture("rain_peines", w, f, (c, aX, aY, u) => {
-    c.fillStyle = "#cfd6dc";                       // níquel
+    c.fillStyle = "#cfd6dc";                       // nickel
     const teeth = 9, step = (w - 0.8) / (teeth * 2);
-    c.fillRect(aX(-w / 2 + 0.3), aY(-f / 2 + 0.3), u * 0.18, u * (f - 0.6));        // lomo izquierdo
-    c.fillRect(aX(w / 2 - 0.48), aY(-f / 2 + 0.3), u * 0.18, u * (f - 0.6));        // lomo derecho
+    c.fillRect(aX(-w / 2 + 0.3), aY(-f / 2 + 0.3), u * 0.18, u * (f - 0.6));        // left ridge
+    c.fillRect(aX(w / 2 - 0.48), aY(-f / 2 + 0.3), u * 0.18, u * (f - 0.6));        // right ridge
     for (let k = 0; k < teeth; k++) {
       const andA = -f / 2 + 0.45 + k * 2 * step * (f - 0.9) / (w - 0.8);
       const andB = andA + step * (f - 0.9) / (w - 0.8);
@@ -159,7 +159,7 @@ function boardRain(g, model) {
     annotate(c, "YL-83", aX(0), aY(f / 2 - 0.15), u * 0.16, { weight: 800 });
   }, 90);
   g.add(decal(tex, w, f, G, 0, zc, { brightness: true }));
-  // Dos pines en la placa y dos en la parte trasera del módulo, unidos por cables.
+  // Two pins on the board and two at the back of the module, joined by wires.
   const zp = zc + f / 2 - 0.25, zm = -d / 2 + 0.2;
   male(g, [{ x: -STEP / 2, z: zp }, { x: STEP / 2, z: zp }]);
   male(g, [{ x: -STEP / 2 + 1.1, z: zm }, { x: STEP / 2 + 1.1, z: zm }]);
@@ -174,7 +174,7 @@ function boardRain(g, model) {
   wire(0x151515, STEP / 2);
 }
 
-// Pantalla TFT a color con una imagen de prueba.
+// Colour TFT screen with a test picture.
 function screenColor(g, w, d, x, z, key) {
   g.add(box(w, 0.12, d, mat(0x050608, { roughness: 0.15, metal: 0.2 }), x, G, z));
   const tex = texture(key, w * 0.92, d * 0.86, (c, aX, aY, u) => {
@@ -198,7 +198,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
   const small = (caption, side = 0.3) => (model, g) => sensorSmall(model, g, caption, side);
 
   const kit = {
-    // ---------- componentes sueltos ----------
+    // ---------- loose components ----------
     resistor_10k: (m, g) => axial(m, g, { color: m.color || 0xd8c49a, rings: ringsRes(10000) }),
     resistor_1k: (m, g) => axial(m, g, { color: m.color || 0xd8c49a, rings: ringsRes(1000) }),
     resistor_4k7: (m, g) => axial(m, g, { color: m.color || 0xd8c49a, rings: ringsRes(4700) }),
@@ -291,7 +291,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return 0.05;
     },
     keypad_4x4(model, g) {
-      // Membrana negra de 16 teclas detrás, con su cinta plana hasta los pines.
+      // Black 16-key membrane behind, with its flat ribbon to the pins.
       g.add(box(6.9, 0.08, 7.6, M.plasticBlack(), 0, 0.02, -4.5));
       const tex = texture("keyboard4x4", 6.9, 7.6, (c, aX, aY, u) => {
         c.fillStyle = "#1a1a1d"; c.fillRect(0, 0, 4000, 4000);
@@ -309,7 +309,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return 0.26;
     },
 
-    // ---------- sensores ----------
+    // ---------- sensors ----------
     touch_ttp223(model, g) {
       const height = baseModule(model, g);
       const tex = texture("ttp223_pad", 0.9, 0.9, (c, aX, aY, u) => {
@@ -516,16 +516,16 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       seal(model, g, "");
       return height;
     },
-    // GY-GPS6MV2: placa azul con el módulo u-blox NEO-6M (lata serigrafiada sobre placa verde con
-    // contactos almenados), pila ML414, EEPROM 24C32, regulador, LED de PPS, conector U.FL y la antena
-    // cerámica de parche de 25 mm aparte, unida por cable coaxial. Cada bloque es una «parte» del despiece.
+    // GY-GPS6MV2: blue board with the u-blox NEO-6M module (printed can on a green board with
+    // castellated contacts), ML414 cell, 24C32 EEPROM, regulator, PPS LED, U.FL connector and the separate
+    // 25 mm ceramic patch antenna, joined by coax cable. Each block is a "portion" of the exploded view.
     gps_neo6m(model, g) {
       const height = baseModule(model, g);
       const portion = (name, ...objs) => { const p = new THREE.Group(); p.name = name; p.userData.portion = true; p.add(...objs); g.add(p); return p; };
-      // Módulo NEO-6M
+      // NEO-6M module
       const neo = new THREE.Group();
       neo.add(box(1.6, 0.08, 1.22, mat(0x1d6b3a, { roughness: 0.5 }), 0, 0, 0));
-      for (let i = 0; i < 12; i++) {                 // contactos almenados de los lados largos
+      for (let i = 0; i < 12; i++) {                 // castellated contacts of the long sides
         const x = -0.72 + i * 0.13;
         for (const z of [-0.6, 0.6]) neo.add(box(0.07, 0.085, 0.05, M.gold(), x, 0, z));
       }
@@ -535,7 +535,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
         annotate(c, "NEO-6M-0-001", aX(-0.18), aY(-0.12), u * 0.11, { color: "#3a3f45", weight: 600 });
         annotate(c, "2546  1A  80412", aX(-0.2), aY(0.08), u * 0.08, { color: "#4a5056" });
         annotate(c, "CE  ⚠ ROHS", aX(-0.25), aY(0.3), u * 0.08, { color: "#4a5056" });
-        // código QR (dibujo fijo, no se genera al azar en cada carga)
+        // QR code (fixed drawing, not generated at random on each load)
         const side = 0.34, cell = side / 11, x0 = 0.3, y0 = -0.17;
         c.fillStyle = "#30353a";
         for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) {
@@ -543,19 +543,19 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
           if (corner ? !(i % 2 === 1 && j % 2 === 1 && i < 3 && j < 3) : ((i * 7 + j * 13 + i * j) % 3 === 0))
             c.fillRect(aX(x0 + i * cell), aY(y0 + j * cell), u * cell * 0.95, u * cell * 0.95);
         }
-        c.beginPath(); c.arc(aX(0.62), aY(0.44), u * 0.04, 0, Math.PI * 2); c.fill();   // marca del pin 1
+        c.beginPath(); c.arc(aX(0.62), aY(0.44), u * 0.04, 0, Math.PI * 2); c.fill();   // pin 1 mark
       }, 260);
       neo.add(decal(tex, 1.5, 1.12, 0.28, 0, 0, { brightness: true }));
       neo.position.set(0, G, -0.35);
-      portion("modulo NEO-6M u-blox (chip GPS)", neo);
-      // Pila de reserva ML414 (guarda los satélites para arrancar en segundos)
+      portion("NEO-6M u-blox module (GPS chip)", neo);
+      // ML414 backup cell (keeps the satellites to start up in seconds)
       const battery_cell = new THREE.Group();
       battery_cell.add(cylinder(0.24, 0.14, mat(0xc9ced3, { metal: 0.9, roughness: 0.3 }), 0, 0.03, 0, 28));
       battery_cell.add(cylinder(0.17, 0.01, mat(0x9aa1a8, { metal: 0.9, roughness: 0.4 }), 0, 0.17, 0, 28));
       battery_cell.add(box(0.12, 0.03, 0.5, M.tin(), 0, 0, 0));
       battery_cell.position.set(0.78, G, 0.78);
-      portion("bateria ML414 (battery)", battery_cell);
-      // EEPROM, regulador, LED de PPS y componentes pequeños
+      portion("ML414 battery", battery_cell);
+      // EEPROM, regulator, PPS LED and small components
       const eeprom = chipSMD(g, 0.5, 0.38, -0.62, 0.78, G, { caption: "24C32", legs: false });   // SOIC-8
       for (let i = 0; i < 4; i++) for (const z of [-1, 1]) eeprom.add(box(0.05, 0.03, 0.12, M.tin(), -0.19 + i * 0.127, 0, z * 0.24));
       const reg = chipSMD(g, 0.3, 0.17, -0.05, 0.78, G, { caption: "", legs: false });           // SOT-23-5
@@ -564,18 +564,18 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       smd(g, -0.25, 1.15, G, { kind: "r" });
       smd(g, -0.05, 0.45 + 0.08, G, { kind: "c" }); smd(g, 0.45, 0.5, G, { kind: "c", turn: Math.PI / 2 });
       smd(g, -0.95, 0.3, G, { kind: "c", turn: Math.PI / 2 }); smd(g, 0.95, 0.3, G, { kind: "r", turn: Math.PI / 2 });
-      // Conector U.FL (IPEX) dorado
+      // Gold U.FL (IPEX) connector
       const ufl = new THREE.Group();
       ufl.add(box(0.3, 0.06, 0.3, M.gold(), 0, 0, 0));
       ufl.add(cylinder(0.1, 0.1, M.gold(), 0, 0.06, 0, 20));
       ufl.add(cylinder(0.03, 0.12, M.tin(), 0, 0.06, 0, 8));
       ufl.position.set(0.35, G, -1.45);
-      portion("conector U.FL (antenna connector)", ufl);
-      // Antena cerámica de parche, fuera de la placa
+      portion("U.FL antenna connector", ufl);
+      // Ceramic patch antenna, off the board
       const ant = new THREE.Group();
       ant.add(box(2.5, 0.4, 2.5, mat(0xc9b48a, { roughness: 0.75 }), 0, 0, 0));
       const shape = new THREE.Shape();
-      const a = 1.0, ch = 0.22;                      // electrodo cuadrado con dos esquinas achaflanadas
+      const a = 1.0, ch = 0.22;                      // square electrode with two chamfered corners
       shape.moveTo(-a + ch, -a); shape.lineTo(a, -a); shape.lineTo(a, a - ch); shape.lineTo(a - ch, a);
       shape.lineTo(-a, a); shape.lineTo(-a, -a + ch); shape.closePath();
       const electrode = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.02, bevelEnabled: false }),
@@ -583,16 +583,16 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       electrode.rotation.x = -Math.PI / 2;
       electrode.position.y = 0.4;
       ant.add(electrode);
-      ant.add(cylinder(0.07, 0.05, M.tin(), 0.28, 0.42, 0.28, 14));      // punto de alimentación
-      ant.add(box(2.45, 0.02, 2.45, mat(0xf2f2f2, { roughness: 0.9 }), 0, -0.02, 0));   // cinta adhesiva
+      ant.add(cylinder(0.07, 0.05, M.tin(), 0.28, 0.42, 0.28, 14));      // feed point
+      ant.add(box(2.45, 0.02, 2.45, mat(0xf2f2f2, { roughness: 0.9 }), 0, -0.02, 0));   // adhesive tape
       ant.position.set(-3.1, 0, -0.6);
-      portion("antena ceramica de parche (patch antenna)", ant);
-      // Cable coaxial de 1,13 mm desde la antena al U.FL
+      portion("ceramic patch antenna", ant);
+      // 1.13 mm coax cable from the antenna to the U.FL
       const curve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(-3.1 + 0.28, 0.45, -0.6 + 0.28), new THREE.Vector3(-2.2, 0.9, -1.4),
         new THREE.Vector3(-0.4, 0.9, -2.3), new THREE.Vector3(0.35, G + 0.45, -1.75), new THREE.Vector3(0.35, G + 0.18, -1.45)]);
       const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 60, 0.035, 8), mat(0x2a2a2c, { roughness: 0.6 }));
-      portion("cable coaxial (antenna cable)", wire);
+      portion("coaxial antenna cable", wire);
       seal(model, g, "GY-GPS6MV2");
       return height;
     },
@@ -633,7 +633,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return height;
     },
 
-    // ---------- actuadores ----------
+    // ---------- actuators ----------
     servo_mg996r: (model, g) => servoBig(model, g),
     stepper_28byj48(model, g) {
       const height = baseModule(model, g, { color: "#1f8f3f" });
@@ -641,7 +641,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       for (let k = 0; k < 4; k++) smd(g, -1.2 + k * 0.32, 0.4, G, { kind: "led", color: 0xff3030 });
       g.add(box(1.5, 0.6, 0.55, mat(0xf2f2f0), 1.0, G, 0.55));
       seal(model, g, "ULN2003", "#1f8f3f");
-      // El motor, al lado (va unido por su cable de cinco hilos).
+      // The motor, next to it (joined by its five-wire cable).
       g.add(cylinder(1.4, 1.9, METAL(), -3.3, 0, -0.4, 48));
       g.add(cylinder(0.45, 0.3, METAL(), -3.3, 1.9, -0.8, 24));
       g.add(cylinder(0.15, 0.5, mat(0xd9b65a, { metal: 0.9, roughness: 0.3 }), -3.3, 2.2, -0.8, 12));
@@ -652,7 +652,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
     l298n(model, g) {
       const height = baseModule(model, g, { holes: [-1, 1].flatMap((sx) => [-1, 1].map((sz) => ({ x: sx * (model.size[0] / 2 - 0.3), z: sz * (model.size[2] / 2 - 0.3), r: 0.15 }))) });
       const [w, , d] = model.size;
-      // Disipador negro con aletas.
+      // Black heatsink with fins.
       g.add(box(2.3, 0.3, 1.6, mat(0x151517, { roughness: 0.5, metal: 0.4 }), 0, G, -0.7));
       for (let k = 0; k < 9; k++) g.add(box(0.12, 2.0, 1.6, mat(0x151517, { roughness: 0.5, metal: 0.4 }), -1.08 + k * 0.27, G + 0.3, -0.7));
       g.add(box(1.6, 1.1, 0.25, mat(0x111111), 0, G + 0.2, 0.2));
@@ -708,7 +708,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return height;
     },
 
-    // ---------- luces y pantallas ----------
+    // ---------- lights and screens ----------
     led_rgb_ky016(model, g) {
       const height = baseModule(model, g, { color: "#111111" });
       const diffuse = new THREE.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: 0.45, transmission: 0.2, transparent: true, opacity: 0.92 });
@@ -803,7 +803,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return 0.08;
     },
 
-    // ---------- sonido ----------
+    // ---------- sound ----------
     dfplayer(model, g) {
       const height = baseModule(model, g, { color: "#111111", holes: [] });
       g.add(box(1.5, 0.18, 1.3, METAL(), 0, G, -0.15));
@@ -834,7 +834,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return height;
     },
 
-    // ---------- comunicación y alimentación ----------
+    // ---------- communication and power ----------
     esp01(model, g) {
       const height = baseModule(model, g, { color: "#111111", holes: [] });
       chipSMD(g, 0.5, 0.5, 0.2, -0.1, G, { caption: "ESP8266" });
@@ -934,16 +934,16 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       return height;
     },
 
-    // ---------- drones, aviones y helicópteros ----------
-    // Cada parte va en su propio subgrupo con nombre (para el despiece).
+    // ---------- drones, planes and helicopters ----------
+    // Each part goes in its own named subgroup (for the exploded view).
     motor_brushless_2207: (m, g) => motorBrushless(g, 1.5, 1.6),
     motor_brushless_1103: (m, g) => motorBrushless(g, 0.8, 0.9),
     propeller_5045(m, g) {
       const black = mat(0xe04a1f, { roughness: 0.4 });
-      const hel = new THREE.Group(); hel.name = "palas";
+      const hel = new THREE.Group(); hel.name = "blades";
       for (let k = 0; k < 3; k++) {
         const blade = box(2.0, 0.06, 0.55, black, 1.1, 0.12, 0);
-        blade.rotation.x = 0.35; // paso
+        blade.rotation.x = 0.35; // step
         const arm = new THREE.Group(); arm.add(blade); arm.rotation.y = (k * Math.PI * 2) / 3; hel.add(arm);
       }
       g.add(hel);
@@ -965,7 +965,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
     },
     esc_30a(m, g) {
       g.add(box(3.0, 0.5, 1.4, mat(0x2f4f4f, { roughness: 0.5 }), 0, 0, 0));
-      g.add(box(2.7, 0.35, 1.1, mat(0x1b1b1b), 0, 0.5, 0)); // termorretráctil
+      g.add(box(2.7, 0.35, 1.1, mat(0x1b1b1b), 0, 0.5, 0)); // heat shrink
       seal(m, g, "ESC 30A");
       return 0.9;
     },
@@ -980,25 +980,25 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
     receiver_elrs(m, g) {
       const height = baseModule(m, g, { color: "#333333" });
       chipSMD(g, 0.5, 0.5, 0, 0, G, { height: 0.1, legs: false, caption: "ELRS" });
-      g.add(cylinder(0.04, 1.3, mat(0xddd), 0.4, G, 0.6, 8)); // antena
+      g.add(cylinder(0.04, 1.3, mat(0xddd), 0.4, G, 0.6, 8)); // antenna
       seal(m, g, "ELRS");
       return height;
     },
     gps_m8n(m, g) {
       g.add(box(2.6, 0.2, 2.6, mat(0x1f1f1f), 0, 0, 0));
-      g.add(box(2.2, 0.45, 2.2, mat(0xd9d2c0, { roughness: 0.7 }), 0, 0.2, 0)); // antena cerámica
+      g.add(box(2.2, 0.45, 2.2, mat(0xd9d2c0, { roughness: 0.7 }), 0, 0.2, 0)); // ceramic antenna
       seal(m, g, "GPS M8N");
       return 0.65;
     },
     camera_fpv(m, g) {
       g.add(box(1.9, 1.9, 1.5, mat(0x111111, { roughness: 0.5 }), 0, 0, 0));
       g.add(cylinder(0.55, 0.5, mat(0x0a0a0a, { roughness: 0.2, metal: 0.4 }), 0, 1.9, 0, 32));
-      g.add(cylinder(0.3, 0.1, mat(0x203a60, { roughness: 0.05, metal: 0.8 }), 0, 2.4, 0, 24)); // lente
+      g.add(cylinder(0.3, 0.1, mat(0x203a60, { roughness: 0.05, metal: 0.8 }), 0, 2.4, 0, 24)); // lens
       return 1.0;
     },
     vtx_5g8(m, g) {
       const height = baseModule(m, g, { color: "#6b4c9a" });
-      g.add(box(1.6, 0.5, 1.6, METAL(), 0, G, 0)); // blindaje
+      g.add(box(1.6, 0.5, 1.6, METAL(), 0, G, 0)); // shield
       seal(m, g, "VTX 5.8G");
       return height;
     },
@@ -1010,14 +1010,14 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
     },
     battery_lipo_4s(m, g) {
       g.add(boxRound(5.2, 2.8, 2.0, 0.15, mat(0xc0392b, { roughness: 0.55 }), 0, 0, 0));
-      g.add(box(4.6, 0.04, 1.6, mat(0xf2f2f2), 0, 2.8, 0)); // etiqueta
+      g.add(box(4.6, 0.04, 1.6, mat(0xf2f2f2), 0, 2.8, 0)); // label
       g.add(box(0.7, 0.5, 0.9, mat(0xe8c020), 2.9, 0.9, 0.5)); // XT60
       g.add(box(0.5, 0.15, 0.3, mat(0xeeeeee), 2.6, 1.9, -0.6)); // balance
       return 2.8;
     },
     balance_charger(m, g) {
       g.add(boxRound(4.0, 1.6, 3.0, 0.1, mat(0x222222, { roughness: 0.6 }), 0, 0, 0));
-      g.add(box(1.6, 0.04, 0.8, mat(0x2fae3f), -0.9, 1.6, -0.6)); // pantalla
+      g.add(box(1.6, 0.04, 0.8, mat(0x2fae3f), -0.9, 1.6, -0.6)); // screen
       return 1.6;
     },
     chassis_quad_5(m, g) {
@@ -1027,10 +1027,10 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       for (const s of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
         const arm = box(3.9, 0.2, 0.9, carbon, 0, 0, 0);
         arm.position.set(s[0] * 3.0, 0.1, s[1] * 3.0); arm.rotation.y = -s[0] * s[1] * Math.PI / 4; frame.add(arm);
-        frame.add(cylinder(0.5, 0.08, METAL(), s[0] * 4.2, 0.2, s[1] * 4.2, 24)); // base motor
+        frame.add(cylinder(0.5, 0.08, METAL(), s[0] * 4.2, 0.2, s[1] * 4.2, 24)); // motor mount
       }
       g.add(frame);
-      g.add(box(3.0, 0.5, 2.4, mat(0x1b1b1b), 0, 0.2, 0)); // pila de electrónica
+      g.add(box(3.0, 0.5, 2.4, mat(0x1b1b1b), 0, 0.2, 0)); // electronics stack
       return 0.8;
     },
     plane_fixed_wing(m, g) {
@@ -1039,30 +1039,30 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
       fus.add(box(7.0, 0.9, 0.9, white_color, 0, 0.4, 0));
       fus.add(cylinder(0.4, 0.5, mat(0x222222), 3.6, 0.4, 0, 16)); fus.children.at(-1).rotation.z = Math.PI / 2;
       g.add(fus);
-      const ala = new THREE.Group(); ala.name = "ala";
-      ala.add(box(1.6, 0.1, 9.0, white_color, 0.4, 0.95, 0));
-      for (const s of [-1, 1]) ala.add(box(0.35, 0.1, 1.7, mat(0xe04a1f), -0.6, 0.95, s * 3.1)); // alerones
-      g.add(ala);
-      const queue = new THREE.Group(); queue.name = "queue";
-      queue.add(box(1.0, 0.08, 3.2, white_color, -3.2, 0.95, 0));
-      queue.add(box(0.9, 1.1, 0.08, white_color, -3.2, 1.0, 0));
-      g.add(queue);
+      const wing = new THREE.Group(); wing.name = "wing";
+      wing.add(box(1.6, 0.1, 9.0, white_color, 0.4, 0.95, 0));
+      for (const s of [-1, 1]) wing.add(box(0.35, 0.1, 1.7, mat(0xe04a1f), -0.6, 0.95, s * 3.1)); // ailerons
+      g.add(wing);
+      const tail = new THREE.Group(); tail.name = "tail";
+      tail.add(box(1.0, 0.08, 3.2, white_color, -3.2, 0.95, 0));
+      tail.add(box(0.9, 1.1, 0.08, white_color, -3.2, 1.0, 0));
+      g.add(tail);
       return 1.0;
     },
     helicopter_rc(m, g) {
       const blue = mat(0x1f77b4, { roughness: 0.4 });
       const cab = new THREE.Group(); cab.name = "fuselage";
       cab.add(boxRound(3.6, 1.8, 1.6, 0.4, blue, 0, 0.3, 0));
-      cab.add(box(5.2, 0.35, 0.35, mat(0x111111), -4.2, 1.1, 0)); // botalón de cola
+      cab.add(box(5.2, 0.35, 0.35, mat(0x111111), -4.2, 1.1, 0)); // tail boom
       g.add(cab);
       const rotor = new THREE.Group(); rotor.name = "rotor";
       rotor.add(cylinder(0.15, 0.9, METAL(), 0, 2.1, 0, 16));
       rotor.add(box(9.0, 0.06, 0.4, mat(0x111111), 0, 3.0, 0));
       g.add(rotor);
-      const queue = new THREE.Group(); queue.name = "rotor de cola";
-      queue.add(box(0.08, 1.4, 0.2, mat(0x111111), -6.8, 0.5, 0.3));
-      g.add(queue);
-      for (const x of [-1.2, 1.2]) g.add(box(0.08, 0.5, 1.6, METAL(), x, 0, 0)); // patines
+      const tail = new THREE.Group(); tail.name = "tail rotor";
+      tail.add(box(0.08, 1.4, 0.2, mat(0x111111), -6.8, 0.5, 0.3));
+      g.add(tail);
+      for (const x of [-1.2, 1.2]) g.add(box(0.08, 0.5, 1.6, METAL(), x, 0, 0)); // skids
       return 1.0;
     },
   };
@@ -1104,14 +1104,14 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
   function motorBrushless(g, r, h) {
     const black = mat(0x2a2a2e, { roughness: 0.4, metal: 0.6 });
     g.add(cylinder(r, h, black, 0, 0, 0, 40));
-    g.add(cylinder(r * 0.35, 0.5, METAL(), 0, h, 0, 24)); // eje
-    g.add(cylinder(r * 1.02, 0.08, mat(0xc0392b, { roughness: 0.3, metal: 0.7 }), 0, h * 0.7, 0, 40)); // anillo rojo
+    g.add(cylinder(r * 0.35, 0.5, METAL(), 0, h, 0, 24)); // shaft
+    g.add(cylinder(r * 1.02, 0.08, mat(0xc0392b, { roughness: 0.3, metal: 0.7 }), 0, h * 0.7, 0, 40)); // red ring
     for (let k = 0; k < 3; k++) g.add(cylinder(0.05, 0.9, mat([0xd62828, 0x2a7fd6, 0xe8c020][k]), -0.3 + k * 0.3, -0.9, r * 0.6, 8));
     return h;
   }
 
   function servoBig(model, g) {
-    // Como el SG90 pero negro y más grande (MG996R).
+    // Like the SG90 but black and bigger (MG996R).
     const black = mat(0x18181b, { roughness: 0.45 });
     g.add(boxRound(4.0, 2.6, 2.0, 0.1, black, 0, 0, -0.8));
     g.add(boxRound(5.4, 0.3, 2.0, 0.15, black, 0, 2.6, -0.8));
@@ -1150,7 +1150,7 @@ export function partsKit({ baseModule, silkscreenModule, sensorSmall, MODULES })
     g.add(box(w - 0.6, 0.7, d - 1.6, mat(0x15161a, { roughness: 0.35, metal: 0.6 }), 0, G, -0.4));
     const lcd = texture("lcd20x4", w - 1.4, d - 2.4, (c, aX, aY, u) => {
       c.fillStyle = "#5fa8ff"; c.fillRect(0, 0, 4000, 4000);
-      const lines = ["White         ", "Hola, Maestro       ", "TrueNAS: en marcha  ", "23.5 C   48 %       "];
+      const lines = ["White               ", "Hello, boss         ", "TrueNAS: running    ", "23.5 C   48 %       "];
       const width = w - 1.4, height2 = d - 2.4, cell = width / 20.5;
       lines.forEach((t, row) => {
         for (let k = 0; k < 20; k++) {

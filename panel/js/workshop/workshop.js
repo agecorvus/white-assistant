@@ -1,7 +1,7 @@
-// Taller 3D: piezas, cables, validación y guías «enséñame cómo se conecta».
+// 3D workshop: parts, wires, validation and "show me how it connects" guides.
 //
-// Solo escucha eventos abstractos (coger, mover, soltar, girar, escalar,
-// señalar). Hoy los produce ControlesRaton; en la fase 7 los producirán las manos.
+// It only listens to abstract events (grab, move, drop, turn, scale,
+// point). Today MouseControls produces them; hands produce them too.
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { createScene } from "./scene.js";
@@ -11,10 +11,10 @@ import { ControlsMouse } from "./controls.js";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Colores de cable como en la vida real: rojo a la alimentación, negro a GND y
-// el resto, uno distinto cada vez para distinguir las señales.
+// Wire colours as in real life: red to power, black to GND and
+// the rest, a different one each time to tell the signals apart.
 const COLORS_SIGNAL = ["#ffd23f", "#3ddc84", "#2f8bff", "#ff8c1a", "#b06bff", "#ffffff", "#f2f2f2"];
-const HEIGHT_TIP = 0.55; // conector dupont de cada extremo del cable
+const HEIGHT_TIP = 0.55; // dupont connector at each end of the wire
 const geoTip = new THREE.BoxGeometry(0.24, HEIGHT_TIP, 0.24);
 const matTip = new THREE.MeshStandardMaterial({ color: 0x18181a, roughness: 0.6 });
 
@@ -29,19 +29,19 @@ export class Workshop {
     this.parts = new Map();   // id → Group
     this.wires = [];          // {a, b, malla, color}
     this.catalog = {};
-    this.grabbed = null;        // pieza que se arrastra
-    this.selection = null;     // última pieza tocada (para girar y escalar)
-    this.pinOrigin = null;     // primer extremo de un cable en curso
+    this.grabbed = null;        // part being dragged
+    this.selection = null;     // last part touched (to turn and scale)
+    this.pinOrigin = null;     // first end of a wire in progress
     this.pinPointed = null;
     this.pinsBad = [];
     this.ray = new THREE.Raycaster();
     this.flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.animating = false;
-    this.wireChosen = null;  // cable tocado (Supr lo quita)
-    this.signals = 0;          // para ir cambiando el color de los cables de señal
-    this.exploded = new Exploded(this);   // ver por dentro, quitar y aislar partes
+    this.wireChosen = null;  // touched wire (Del removes it)
+    this.signals = 0;          // to keep changing the colour of signal wires
+    this.exploded = new Exploded(this);   // look inside, remove and isolate portions
 
-    // Recuadro cian alrededor de la pieza elegida.
+    // Cyan frame around the chosen part.
     this.frame = new THREE.BoxHelper(new THREE.Object3D(), 0xffffff);
     this.frame.material.transparent = true;
     this.frame.material.opacity = 0.7;
@@ -56,12 +56,12 @@ export class Workshop {
       const { part } = this.impact({ x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height });
       this.e.center(part || this.everything());
     });
-    canvas.addEventListener("mousedown", (ev) => { if (ev.button === 1) ev.preventDefault(); }); // sin autodesplazamiento
+    canvas.addEventListener("mousedown", (ev) => { if (ev.button === 1) ev.preventDefault(); }); // no autoscroll
     window.addEventListener("keydown", (ev) => {
       if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement || !canvas.offsetParent) return;
       const keycap = ev.key.toLowerCase();
       const d = this.exploded;
-      if (d.part) {                       // modo despiece: las teclas actúan sobre las partes
+      if (d.part) {                       // exploded mode: the keys act on the portions
         if ((ev.key === "Delete" || ev.key === "Backspace") && d.chosen) return void d.remove([d.chosen]);
         if (keycap === "i" && d.chosen) return void d.isolate(d.part, [d.chosen]);
         if (keycap === "o") return void d.explode(d.part);
@@ -87,7 +87,7 @@ export class Workshop {
     });
   }
 
-  // Grupo temporal con todas las piezas (para centrar la cámara en el montaje).
+  // Temporary group with all the parts (to centre the camera on the assembly).
   everything() {
     const g = new THREE.Group();
     const box = new THREE.Box3();
@@ -106,7 +106,7 @@ export class Workshop {
     backup.rotation.y = part.rotation.y;
     backup.scale.copy(part.scale);
     backup.position.set(part.position.x + 1.5, 0, part.position.z + 1.5);
-    this.toTrack(`Copia: ${backup.name}`);
+    this.toTrack(`Copy: ${backup.name}`);
   }
 
   async begin() {
@@ -115,7 +115,7 @@ export class Workshop {
     return listing;
   }
 
-  // ---------- eventos abstractos (ratón hoy, manos mañana) ----------
+  // ---------- abstract events (mouse or hands) ----------
 
   receive(ev) {
     if (this.animating) return;
@@ -125,7 +125,7 @@ export class Workshop {
       case "drop": return this.drop();
       case "rotate": return this.selection && this.selection.rotateY(ev.angle) && this.updateWires();
       case "scale_by": return this.scale_by(ev.factor);
-      case "pellizcar": return this.selection ? this.scale_by(ev.factor) : this.e.zoom(ev.factor);
+      case "pinch": return this.selection ? this.scale_by(ev.factor) : this.e.zoom(ev.factor);
       case "double": return this.doubleTap(ev);
       case "point_at": return this.point_at(ev);
     }
@@ -140,7 +140,7 @@ export class Workshop {
     const objects = [...this.parts.values(), ...this.wires.map((c) => c.mesh)];
     const hits = this.jot({ x, y }).intersectObjects(objects, true);
     for (const h of hits) {
-      if (!visible(h.object)) continue;    // partes quitadas en el despiece
+      if (!visible(h.object)) continue;    // portions removed in the exploded view
       if (h.object.userData.isPin) return { pin: h.object };
       if (h.object.userData.wire) return { wire: h.object.userData.wire };
       let o = h.object;
@@ -161,7 +161,7 @@ export class Workshop {
       this.grabbed = part;
       this.select(part);
       this.phase_shift = part.position.clone().sub(new THREE.Vector3(point.x, 0, point.z));
-      part.position.y = 0.3; // se levanta un poco al cogerla
+      part.position.y = 0.3; // lifts a little when grabbed
       this.updateWires();
     }
   }
@@ -171,7 +171,7 @@ export class Workshop {
     const p = new THREE.Vector3();
     if (this.jot(ev).ray.intersectPlane(this.flat, p)) {
       p.add(this.phase_shift);
-      // Se ajusta a la rejilla de 1,27 mm (medio paso de pin): así los pines encajan con los de la protoboard.
+      // Snaps to the 1.27 mm grid (half a pin step): that way the pins fit the breadboard's.
       const grid = 0.127;
       this.grabbed.position.set(Math.round(p.x / grid) * grid, 0.3, Math.round(p.z / grid) * grid);
       this.updateWires();
@@ -185,7 +185,7 @@ export class Workshop {
     this.updateWires();
   }
 
-  // Doble toque sobre una pieza: la agranda; otro doble toque la devuelve a su tamaño.
+  // Double tap on a part: enlarges it; another double tap returns it to its size.
   doubleTap(ev) {
     const { part } = this.impact(ev);
     if (!part) return this.e.center(this.e.scene);
@@ -216,7 +216,7 @@ export class Workshop {
     if (pin) {
       highlightPin(pin, true);
       const i = pin.userData.info;
-      const traits = [i.volts && `${i.volts} V`, i.pwm && "PWM", i.adc && "ADC", i.only_input && "solo entrada"].filter(Boolean);
+      const traits = [i.volts && `${i.volts} V`, i.pwm && "PWM", i.adc && "ADC", i.only_input && "input only"].filter(Boolean);
       this.toTrack(`${pin.userData.part} · ${i.name} (${i.kind}${traits.length ? ", " + traits.join(", ") : ""})`);
     } else {
       this.toTrack("");
@@ -228,7 +228,7 @@ export class Workshop {
     this.frame.visible = !!part;
     if (part) {
       this.frame.setFromObject(part);
-      this.toTrack(`${part.name} · ${part.userData.model.name} — R gira 90°, X la desmonta, Ctrl+D duplica, Supr la quita, F la centra`);
+      this.toTrack(`${part.name} · ${part.userData.model.name} — R turns 90°, X takes it apart, Ctrl+D duplicates, Del removes it, F centres it`);
     }
   }
 
@@ -237,11 +237,11 @@ export class Workshop {
     this.wireChosen = wire;
     if (wire) {
       wire.mesh.material.emissiveIntensity = 1.2;
-      this.toTrack(`Cable ${wire.a} → ${wire.b}: Supr lo quita`);
+      this.toTrack(`Wire ${wire.a} → ${wire.b}: Del removes it`);
     }
   }
 
-  // ---------- piezas ----------
+  // ---------- parts ----------
 
   addPart(kind, id, pos) {
     const model = this.catalog[kind];
@@ -257,12 +257,12 @@ export class Workshop {
     this.e.scene.add(g);
     this.parts.set(id, g);
     this.select(g);
-    // Pieza puesta a mano (no al abrir un proyecto): la cámara se acerca a ella.
+    // Part placed by hand (not when opening a project): the camera moves close to it.
     if (!pos) this.e.center(g);
     return g;
   }
 
-  // Modelo de la biblioteca 3D (sin pines): se mueve, gira y estira como una pieza más.
+  // Model from the 3D library (no pins): it moves, turns and stretches like any part.
   async addModel(m, id, pos) {
     const { loadModel } = await import("./loader.js");
     const body = await loadModel(m);
@@ -285,7 +285,7 @@ export class Workshop {
     return g;
   }
 
-  // Foto o plano pasado a 3D (foto3d.js): un objeto más del taller.
+  // Photo or drawing turned into 3D (photo3d.js): one more object in the workshop.
   async addPhoto(file, mode) {
     const { modelSinceImage } = await import("./photo3d.js");
     const body = await modelSinceImage(file, mode);
@@ -295,7 +295,7 @@ export class Workshop {
     const g = new THREE.Group();
     g.name = id;
     g.add(body);
-    const name = `${mode === "flat" ? "Flat" : "Relief"} de ${file.name || "photo"}`;
+    const name = `${mode === "flat" ? "Flat" : "Relief"} of ${file.name || "photo"}`;
     g.userData = { id, kind: "photo3d", isPart: true, pins: {}, sheet: { name },
       model: { name, kind: "photo3d", category: "model3d", pins: [] } };
     g.position.copy(this.gapFree(g));
@@ -306,9 +306,9 @@ export class Workshop {
     return g;
   }
 
-  // ---------- pasar piezas a otro taller (app de escritorio) ----------
+  // ---------- move parts to another workshop (desktop app) ----------
 
-  // Lo justo para rehacer la pieza en otro taller: tipo, giro y escala.
+  // Just enough to rebuild the part in another workshop: kind, rotation and scale.
   export(parts) {
     return parts.map((g) => ({
       kind: g.userData.kind,
@@ -317,7 +317,7 @@ export class Workshop {
     }));
   }
 
-  // Pone piezas que llegan de otro taller en huecos libres. Devuelve cuántas entraron.
+  // Places parts arriving from another workshop in free spots. Returns how many got in.
   async import_data(listing) {
     let placed = 0;
     for (const p of listing || []) {
@@ -336,9 +336,9 @@ export class Workshop {
     return placed;
   }
 
-  // ---------- despiece por voz (regla «despiece» del cerebro) ----------
+  // ---------- exploded view by voice (the brain's "exploded" rule) ----------
 
-  // Pieza a la que se refiere una orden: la elegida, si no el último modelo de la biblioteca o la única.
+  // Part an order refers to: the chosen one, else the last library model or the only one.
   partOfCommand() {
     if (this.selection) return this.selection;
     const all_of = [...this.parts.values()];
@@ -346,83 +346,83 @@ export class Workshop {
   }
 
   async commandExploded({ action, what = "", value }) {
-    if (action === "view") {   // cámara: vistas fijas y zoom, sin tocar las piezas
+    if (action === "view") {   // camera: fixed views and zoom, without touching the parts
       if (what === "zoom_in" || what === "zoom_out") {
         this.e.zoom(what === "zoom_in" ? 1.5 : 1 / 1.5);
-        return what === "zoom_in" ? "Me acerco." : "Me alejo.";
+        return what === "zoom_in" ? "Zooming in." : "Zooming out.";
       }
-      const names = { iso: "isométrica", up: "desde arriba", front: "de frente", right: "de lado" };
-      if (!names[what]) return "¿Qué vista: arriba, frente, lado o isométrica?";
+      const names = { iso: "Isometric", up: "Top", front: "Front", right: "Side" };
+      if (!names[what]) return "Which view: top, front, side or isometric?";
       this.e.view(what, this.selection || this.partOfCommand());
-      return `Vista ${names[what]}.`;
+      return `${names[what]} view.`;
     }
     if (action === "scale_by" || action === "rotate" || action === "delete" || action === "move") {
       const p = this.selection || this.partOfCommand();
-      if (!p) return "Primero toca la pieza que quieres cambiar.";
+      if (!p) return "First tap the part you want to change.";
       this.select(p);
       if (action === "delete") {
         const n = p.userData.model?.name || p.name;
         this.removePart(p.name);
-        return `Quitada: ${n}.`;
+        return `Removed: ${n}.`;
       }
       if (action === "scale_by") {
         this.scale_by(Number(value) || 1);
-        return `Listo: ahora mide ${Math.round(p.scale.x * 100)} % de su tamaño.`;
+        return `Done: it is now ${Math.round(p.scale.x * 100)}% of its size.`;
       }
       if (action === "move") {
-        const u = (Number(value) || 2) * 0.1;   // 1 cm = 0,1 unidades de la escena
+        const u = (Number(value) || 2) * 0.1;   // 1 cm = 0.1 scene units
         const mov = { left: [-u, 0, 0], right: [u, 0, 0], up: [0, u, 0], down: [0, -u, 0], forward: [0, 0, u], back: [0, 0, -u] }[what];
-        if (!mov) return "¿Hacia dónde la muevo: izquierda, derecha, arriba, abajo, adelante o atrás?";
+        if (!mov) return "Which way do I move it: left, right, up, down, forward or back?";
         p.position.add(new THREE.Vector3(...mov));
-        if (p.position.y < 0) p.position.y = 0;   // no se hunde en la mesa
+        if (p.position.y < 0) p.position.y = 0;   // it does not sink into the table
         this.updateWires();
-        return `Movida ${value ?? 2} cm ${what}.`;
+        return `Moved ${value ?? 2} cm ${what}.`;
       }
       const g = (Number(value) || 0) * Math.PI / 180;
       const axis = String(what || "y").toLowerCase();
       if (axis === "x") p.rotateX(g); else if (axis === "z") p.rotateZ(g); else p.rotateY(g);
       this.updateWires();
-      return `Girada ${Math.abs(Number(value) || 0)}°${axis === "y" || !what ? "" : ` en el eje ${axis}`}.`;
+      return `Turned ${Math.abs(Number(value) || 0)}°${axis === "y" || !what ? "" : ` on the ${axis} axis`}.`;
     }
     const d = this.exploded;
     const part = this.selection || d.part || this.partOfCommand();
-    if (!part) return "Primero elige una pieza del taller (haz clic en ella) o trae un modelo de la biblioteca.";
+    if (!part) return "First choose a part in the workshop (click it) or bring a model from the library.";
     this.select(part);
     d.activate(part);
     const name = part.userData.model?.name || part.name;
     switch (action) {
       case "explode": {
         const n = d.portions(part).length;
-        if (n < 2) return `${name} viene de una sola pieza: no se puede desmontar.`;
+        if (n < 2) return `${name} comes in a single piece: it cannot be taken apart.`;
         await d.explode(part, true);
-        return `${name} abierto en ${n} partes. Haz clic en una para ver qué es; Supr la quita.`;
+        return `${name} opened into ${n} portions. Click one to see what it is; Del removes it.`;
       }
       case "mount":
         d.mount(part);
-        return `${name} montado otra vez.`;
+        return `${name} put back together.`;
       case "launch": {
         const n = d.launch(part);
-        return n ? `Le he quitado ${n} ${n === 1 ? "portion" : "portions"} de fuera para ver lo de dentro.`
-          : `No veo nada dentro de ${name}: el modelo viene hueco o de una sola pieza.`;
+        return n ? `I removed ${n} outer ${n === 1 ? "portion" : "portions"} to see inside.`
+          : `I see nothing inside ${name}: the model is hollow or a single piece.`;
       }
       case "remove": {
         const portions = what ? d.search(part, what) : (d.chosen ? [d.chosen] : []);
-        if (!portions.length) return what ? `No encuentro «${what}» en ${name}.` : "Haz clic en la parte que quieres quitar.";
+        if (!portions.length) return what ? `I cannot find "${what}" in ${name}.` : "Click the portion you want to remove.";
         d.remove(portions);
-        return `Quitado: ${portions.length} ${portions.length === 1 ? "portion" : "portions"}${what ? ` de «${what}»` : ""}.`;
+        return `Removed: ${portions.length} ${portions.length === 1 ? "portion" : "portions"}${what ? ` of "${what}"` : ""}.`;
       }
       case "focus": {
         const portions = what ? d.search(part, what) : (d.chosen ? [d.chosen] : []);
-        if (!portions.length) return what ? `No encuentro «${what}» en ${name}.` : "Haz clic en la parte que quieres ver sola.";
+        if (!portions.length) return what ? `I cannot find "${what}" in ${name}.` : "Click the portion you want to see on its own.";
         d.isolate(part, portions);
         if (portions.length === 1) d.light_up(portions[0]);
-        return `Te dejo solo ${portions.length === 1 ? d.name(portions[0]) : `${portions.length} partes de «${what}»`}. Di «vuelve a montarlo» para verlo entero.`;
+        return `Showing only ${portions.length === 1 ? d.name(portions[0]) : `${portions.length} portions of "${what}"`}. Say "put it back together" to see it whole.`;
       }
     }
-    return "No sé hacer eso en el despiece.";
+    return "I cannot do that in the exploded view.";
   }
 
-  // Primer sitio libre en filas delante de la escena, sin pisar otras piezas.
+  // First free spot in rows in front of the scene, without overlapping other parts.
   gapFree(g) {
     const measurement = new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());
     const busy = [...this.parts.values()].map((p) => new THREE.Box3().setFromObject(p).expandByScalar(0.4));
@@ -464,7 +464,7 @@ export class Workshop {
     this.toProblems(null);
   }
 
-  // ---------- cables ----------
+  // ---------- wires ----------
 
   sphere(ref) {
     const [id, pin] = ref.split(".");
@@ -476,7 +476,7 @@ export class Workshop {
     if (!this.pinOrigin) {
       this.pinOrigin = pin;
       highlightPin(pin, true, 0xffc857);
-      this.toTrack(`Cable desde ${ref}: toca otro pin (Esc para cancelar)`);
+      this.toTrack(`Wire from ${ref}: tap another pin (Esc to cancel)`);
       return;
     }
     const origin = `${this.pinOrigin.userData.part}.${this.pinOrigin.userData.pin}`;
@@ -501,7 +501,7 @@ export class Workshop {
     return COLORS_SIGNAL[this.signals++ % COLORS_SIGNAL.length];
   }
 
-  // El cable sale en vertical de su conector dupont y hace un arco hasta el otro.
+  // The wire leaves its dupont connector vertically and arcs to the other one.
   curve(a, b) {
     const up = new THREE.Vector3(0, HEIGHT_TIP, 0);
     const pa = positionPin(this.sphere(a)).add(up), pb = positionPin(this.sphere(b)).add(up);
@@ -562,7 +562,7 @@ export class Workshop {
     return true;
   }
 
-  // ---------- validación (la hace el cerebro: una sola implementación, con pruebas) ----------
+  // ---------- validation (done by the brain: a single implementation, with tests) ----------
 
   assembly() {
     const parts = {};
@@ -570,9 +570,9 @@ export class Workshop {
     return { parts, wires: this.wires.map((c) => [c.a, c.b]) };
   }
 
-  // ---------- proyectos (se guardan en Obsidian) ----------
+  // ---------- projects (saved in Obsidian) ----------
 
-  // Montaje completo: posición, giro y escala de cada pieza y color de cada cable.
+  // Complete assembly: position, rotation and scale of each part and colour of each wire.
   status() {
     const parts = {};
     for (const [id, g] of this.parts) {
@@ -586,13 +586,13 @@ export class Workshop {
     return { parts, wires: this.wires.map((c) => [c.a, c.b, c.color]) };
   }
 
-  // Rehace la escena desde un estado guardado. Devuelve las piezas que ya no están en el catálogo.
+  // Rebuilds the scene from a saved state. Returns the parts no longer in the catalogue.
   load(status) {
     this.drain();
     const missed = [];
     for (const [id, p] of Object.entries(status.parts || {})) {
       if (p.kind.startsWith("model3d:")) {
-        // Los modelos de la biblioteca se cargan aparte (tardan un poco).
+        // Library models are loaded separately (they take a while).
         this.api(`/api/models3d/${p.kind.slice(9)}`).then((m) => this.addModel(m, id, p.pos))
           .then((g) => { g.rotation.y = p.turn || 0; g.scale.setScalar(p.scale || 1); })
           .catch(() => missed.push(p.kind));
@@ -612,10 +612,10 @@ export class Workshop {
     return missed;
   }
 
-  // Foto del taller (PNG, como mucho 960 px de ancho) para la nota de Obsidian.
+  // Snapshot of the workshop (PNG, at most 960 px wide) for the Obsidian note.
   capture() {
     const { renderer, scene, camera } = this.e;
-    renderer.render(scene, camera); // sin preserveDrawingBuffer hay que pintar justo antes de leer
+    renderer.render(scene, camera); // without preserveDrawingBuffer you must paint right before reading
     const origin = renderer.domElement;
     const k = Math.min(1, 960 / origin.width);
     const canvas = document.createElement("canvas");
@@ -630,7 +630,7 @@ export class Workshop {
     this.pinsBad = [];
     if (!this.wires.length) return this.toProblems(null);
     const r = await this.api("/api/circuits/validate", { method: "POST", body: this.assembly() });
-    // Cables que tocan un pin con error: en rojo, para ver de un vistazo qué falla.
+    // Wires touching a pin with an error: in red, to see at a glance what fails.
     const usingError = new Set(r.problems.filter((p) => p.level === "error").flatMap((p) => p.pins));
     for (const c of this.wires) {
       const bad = usingError.has(c.a) || usingError.has(c.b);
@@ -644,7 +644,7 @@ export class Workshop {
         if (esf) { highlightPin(esf, true, prob.level === "error" ? 0xff2244 : 0xffc857); this.pinsBad.push(esf); }
       }
     }
-    // LED encendido si el montaje no tiene errores (efecto visual).
+    // LED on if the assembly has no errors (visual effect).
     for (const g of this.parts.values()) {
       if (g.userData.light) g.userData.light.emissiveIntensity = r.ok && this.wires.length ? 1.4 : 0.25;
     }
@@ -652,14 +652,14 @@ export class Workshop {
     return r;
   }
 
-  // ---------- guía animada ----------
+  // ---------- animated guide ----------
 
   async teach(name) {
     if (this.animating) return;
     const g = await this.api(`/api/circuits/guides/${encodeURIComponent(name)}`);
     this.drain();
     this.animating = true;
-    this.toMessage(`Te enseño: ${g.title}.`);
+    this.toMessage(`Let me show you: ${g.title}.`);
     try {
       for (const p of g.parts) {
         const part = this.addPart(p.kind, p.id, [p.pos[0], 6, p.pos[2]]);
@@ -669,7 +669,7 @@ export class Workshop {
         const [a, b] = step.wire;
         const ea = this.sphere(a), eb = this.sphere(b);
         highlightPin(ea, true); highlightPin(eb, true);
-        this.toMessage(`Paso ${i + 1}: ${step.text}`);
+        this.toMessage(`Step ${i + 1}: ${step.text}`);
         const wire = this.addWire(a, b, step.color);
         const total = wire.mesh.geometry.index.count;
         await this.animate(900, (t) => wire.mesh.geometry.setDrawRange(0, Math.floor(total * t)));
@@ -677,7 +677,7 @@ export class Workshop {
         await wait(1300);
         highlightPin(ea, false); highlightPin(eb, false);
       }
-      if (g.code) this.toMessage(`Listo, Maestro. Te dejo el código de ejemplo en el chat.\n${g.code}`);
+      if (g.code) this.toMessage(`Done, boss. I leave the example code in the chat.\n${g.code}`);
     } finally {
       this.animating = false;
     }
@@ -696,7 +696,7 @@ export class Workshop {
     });
   }
 
-  // ---------- lista de la compra ----------
+  // ---------- shopping list ----------
 
   listingPurchase() {
     const account = {};
@@ -704,7 +704,7 @@ export class Workshop {
       const name = g.userData.model.name;
       account[name] = (account[name] || 0) + 1;
     }
-    if (this.wires.length) account["Cables dupont macho-macho"] = this.wires.length;
+    if (this.wires.length) account["Male-to-male dupont wires"] = this.wires.length;
     return Object.entries(account).map(([name, n]) => ({
       name, n,
       link: `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(name)}`,

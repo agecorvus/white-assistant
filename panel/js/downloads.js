@@ -1,5 +1,5 @@
-// Ajustes → «Instalar en el PC»: baja el zip de la app de escritorio o del vigía (con el token)
-// y lo guarda como fichero. El zip solo lleva código y ejemplos (brain/white/descargas.py).
+// Settings → "Install on the PC": downloads the zip of the desktop app or of the screen watcher (with the token)
+// and saves it as a file. The zip only carries code and examples (brain/white/downloads.py).
 import { token } from "./api.js";
 
 for (const b of document.querySelectorAll("[data-download]")) {
@@ -10,14 +10,14 @@ for (const b of document.querySelectorAll("[data-download]")) {
     try {
       const r = await fetch(`/api/downloads/${encodeURIComponent(name)}.zip`,
         { headers: { Authorization: `Bearer ${token.read()}` } });
-      if (!r.ok) throw new Error(r.status === 404 ? "no está montada en el cerebro" : `error ${r.status}`);
+      if (!r.ok) throw new Error(r.status === 404 ? "it is not mounted in the brain" : `error ${r.status}`);
       const url = URL.createObjectURL(await r.blob());
       const a = Object.assign(document.createElement("a"), { href: url, download: `white-${name}.zip` });
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      status.textContent = "Descargado. Descomprímelo y ejecuta el instalador.";
+      status.textContent = "Downloaded. Unzip it and run the installer.";
     } catch (e) {
       status.textContent = `No he podido: ${e.message}.`;
     }

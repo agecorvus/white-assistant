@@ -1,26 +1,26 @@
-// Bola de White: núcleo luminoso de partículas con anillos (canvas 2D, sin dependencias).
+// White's orb: a glowing core of particles with rings (canvas 2D, no dependencies).
 //
-// Estilo «white» (el predeterminado, en bola_holo.js): enjambre de arcos rotos,
-// pistas de circuito, núcleo en espiral y rayos, con la red de neuronas dentro.
+// "white" style (the default, in orb_holo.js): a swarm of broken arcs,
+// circuit tracks, spiral core and rays, with the neuron network inside.
 //
-// Estilo «neuronas»: holograma de una red de neuronas en 3D
-// dentro de una esfera de alambre. Por las conexiones viajan impulsos que, al
-// llegar, encienden la neurona y disparan otros (cascadas): pocos en reposo,
-// muchos al pensar, uno por palabra al hablar. Lleva líneas de barrido, un
-// parpadeo leve y la base de un proyector, como un holograma.
+// "neurons" style: hologram of a 3D neuron network
+// inside a wireframe sphere. Impulses travel along the connections and, on
+// arrival, light the neuron and fire others (cascades): few at rest,
+// many while thinking, one per word while speaking. It has scan lines, a slight
+// flicker and a projector base, like a hologram.
 //
-// Estados: reposo, escuchando, pensando, hablando.
-// Dos modos que se mezclan con una transición suave según la «viveza» (0 a 1):
-//   - tranquila (reposo): casi quieta, solo respira;
-//   - viva (hablando/pensando): gira, se deforma y lanza ondas.
-// Amplitud: valor de 0 a 1. Ahora la simula hablarTexto() a partir del texto;
-// en la fase 6 llegará del audio real del servicio de voz con amplitud().
-// Color y estilo configurables con configurar(); se guardan en este navegador.
+// States: idle, listening, thinking, speaking.
+// Two modes blended with a smooth transition according to the "liveliness" (0 to 1):
+//   - calm (idle): almost still, only breathing;
+//   - alive (speaking/thinking): spins, deforms and throws waves.
+// Amplitude: a value from 0 to 1. speakText() simulates it from the text;
+// with server audio the real one arrives through amplitude().
+// Colour and style are set with configure(); they are saved in this browser.
 
 import { createHolo, updateHolo, burstHolo, drawHolo } from "./orb_holo.js";
 
 const STATES = ["idle", "listening", "thinking", "speaking"];
-// Estados que solo distingue el cerebro 3D; la bola los dibuja como el estado más parecido.
+// States only the 3D brain tells apart; the orb draws them as the closest one.
 const EXTRA = { running: "thinking", error: "idle", success: "idle" };
 
 export const COLORS = {
@@ -33,21 +33,21 @@ export const COLORS = {
 };
 
 export const STYLES = {
-  brain: { title: "Cerebro holográfico 3D", particles: 0, rings: 0, core: 0, brain: true },
-  white: { title: "Núcleo White (holograma)", particles: 0, rings: 0, core: 0, neurons: 150, holo: true },
-  neurons: { title: "Neuronas (holograma)", particles: 0, rings: 2, core: 0.5, neurons: 170 },
+  brain: { title: "3D holographic brain", particles: 0, rings: 0, core: 0, brain: true },
+  white: { title: "White core (hologram)", particles: 0, rings: 0, core: 0, neurons: 150, holo: true },
+  neurons: { title: "Neurons (hologram)", particles: 0, rings: 2, core: 0.5, neurons: 170 },
   full: { title: "Full", particles: 520, rings: 3, core: 1 },
   rings: { title: "Rings", particles: 240, rings: 5, core: 0.7 },
-  light_weight: { title: "LightWeight", particles: 180, rings: 2, core: 0.85 },
+  light_weight: { title: "Lightweight", particles: 180, rings: 2, core: 0.85 },
 };
 
-// Cuánto se anima cada estado (0 = tranquila, 1 = viva).
+// How animated each state is (0 = calm, 1 = alive).
 const LIVELINESS = { idle: 0, listening: 0.45, thinking: 1, speaking: 1 };
 const KEY = "white.orb";
-const VERSION = 6; // con la 5 llega la esfera viva de partículas: los ajustes viejos pasan a «white»
+const VERSION = 6; // version 5 brought the living particle sphere: old settings move to "white"
 
-// Red de neuronas: impulsos a la vez y probabilidad de que una neurona encendida
-// dispare otro impulso, según el estado.
+// Neuron network: simultaneous impulses and probability that a lit neuron
+// fires another one, depending on the state.
 const NETWORK = {
   idle: { maximum: 14, are_born: 2.5, continues: 0.35, vel: 0.55 },
   listening: { maximum: 30, are_born: 6, continues: 0.5, vel: 0.8 },
@@ -62,7 +62,7 @@ function hexARgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-// Mezcla un color con blanco (f = 0 → el color, f = 1 → blanco).
+// Mixes a colour with white (f = 0 → the colour, f = 1 → white).
 function lighten([r, g, b], f) {
   return [r + (255 - r) * f, g + (255 - g) * f, b + (255 - b) * f];
 }
@@ -77,24 +77,24 @@ export class Orb {
     this.ctx = canvas.getContext("2d");
     this.label = label;
     this.statusCurrent = "idle";
-    this.amp = 0;          // amplitud suavizada que se dibuja
-    this.ampGoal = 0;  // amplitud que llega de fuera (texto simulado o audio real)
-    this.liveliness = 0;       // transición suave entre los dos modos
-    this.focuses = 0;    // «pensando»: las partículas se juntan hacia el núcleo
-    this.turn = 0;         // ángulo de giro acumulado
+    this.amp = 0;          // smoothed amplitude that gets drawn
+    this.ampGoal = 0;  // amplitude coming from outside (simulated text or real audio)
+    this.liveliness = 0;       // smooth transition between the two modes
+    this.focuses = 0;    // "thinking": the particles gather towards the core
+    this.turn = 0;         // accumulated rotation angle
     this.t = 0;
     this.last = 0;
-    this.pulses = [];      // ondas que se expanden (cada palabra, escucha)
+    this.pulses = [];      // expanding waves (each word, listening)
     this.lastPulse = 0;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this._speaks = null;
-    this.corona = false;   // modo voz: anillo de rayas que se mueve con la voz
+    this.corona = false;   // voice mode: ring of bars that moves with the voice
     this.bars = Array.from({ length: 120 }, () => 0);
 
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* da igual */ }
-    // Valores por defecto primero: así un valor guardado raro no rompe nada.
-    this.color = [242, 245, 248];
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* does not matter */ }
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* does not matter */ }
+    // Defaults first: that way an odd saved value breaks nothing.
     this.nameColor = "white_color";
     this.style = "white";
     this._createParticles();
@@ -107,11 +107,11 @@ export class Orb {
     requestAnimationFrame((ms) => this._frame(ms));
   }
 
-  // ---------- API pública ----------
+  // ---------- public API ----------
 
   status(fresh) {
     if (!STATES.includes(fresh) && !EXTRA[fresh]) return;
-    if (fresh === this.statusReal) return;     // repetir el mismo estado no debe reiniciar nada
+    if (fresh === this.statusReal) return;     // repeating the same state must not restart anything
     this.statusReal = fresh;
     this.statusCurrent = EXTRA[fresh] || fresh;
     if (this.label) this.label.textContent = fresh;
@@ -124,7 +124,7 @@ export class Orb {
     this.toChange?.("amplitude", this.ampGoal);
   }
 
-  // color: nombre de COLORES o «#rrggbb». estilo: clave de ESTILOS.
+  // color: a name from COLORS or "#rrggbb". style: a key of STYLES.
   configure({ color, style } = {}, save = true) {
     if (color !== undefined) {
       const rgb = hexARgb(COLORS[color] || color);
@@ -138,18 +138,18 @@ export class Orb {
     if (save) {
       try {
         localStorage.setItem(KEY, JSON.stringify({ v: VERSION, color: this.nameColor, style: this.style }));
-      } catch { /* almacenamiento lleno o bloqueado: no pasa nada */ }
+      } catch { /* storage full or blocked: nothing happens */ }
     }
     return { color: this.nameColor, style: this.style };
   }
 
-  // Corta la voz simulada (cuando habla de verdad el navegador, o al callar).
+  // Cuts the simulated voice (when the browser really speaks, or on hush).
   hush() {
     if (this._speaks) clearInterval(this._speaks);
     this._speaks = null;
   }
 
-  // Simula la voz: recorre el texto a ritmo de habla y da más amplitud a las vocales.
+  // Simulates the voice: walks the text at speaking pace and gives vowels more amplitude.
   speakText(text) {
     if (this._speaks) clearInterval(this._speaks);
     const letters = [...(text || "")];
@@ -158,8 +158,8 @@ export class Orb {
     let i = 0;
     this._speaks = setInterval(() => {
       const c = (letters[i] || "").toLowerCase();
-      if ("aeiouáéíóú".includes(c)) this.amplitude(0.55 + Math.random() * 0.2);
-      else if (/[a-zñ0-9]/.test(c)) this.amplitude(0.25 + Math.random() * 0.15);
+      if ("aeiou".includes(c)) this.amplitude(0.55 + Math.random() * 0.2);
+      else if (/[a-z0-9]/.test(c)) this.amplitude(0.25 + Math.random() * 0.15);
       else if (/[.,;:?!]/.test(c)) this.amplitude(0);
       else this.amplitude(0.08);
       i++;
@@ -171,11 +171,11 @@ export class Orb {
     }, 70);
   }
 
-  // ---------- interno ----------
+  // ---------- internal ----------
 
   _createParticles() {
     const { particles, rings } = STYLES[this.style];
-    // Puntos repartidos por igual sobre la esfera (espiral de Fibonacci).
+    // Points spread evenly over the sphere (Fibonacci spiral).
     const gold = Math.PI * (3 - Math.sqrt(5));
     this.points = Array.from({ length: particles }, (_, i) => {
       const y = 1 - (2 * (i + 0.5)) / particles;
@@ -185,9 +185,9 @@ export class Orb {
     });
     this._createNeurons(STYLES[this.style].neurons || 0);
     this.holo = STYLES[this.style].holo ? createHolo() : null;
-    // Anillos orbitales con inclinaciones distintas.
+    // Orbital rings with different tilts.
     this.rings = Array.from({ length: rings }, (_, k) => ({
-      // En el holograma, pegados a la esfera de alambre.
+      // In the hologram, stuck to the wireframe sphere.
       radio: STYLES[this.style].neurons ? 1.2 + k * 0.1 : 1.28 + k * (0.36 / Math.max(1, rings - 1)),
       incl: 0.35 + k * 0.55,
       node: k * 1.9,
@@ -195,8 +195,8 @@ export class Orb {
     }));
   }
 
-  // Neuronas repartidas por el volumen de la esfera (más hacia fuera), cada una
-  // unida a sus vecinas más cercanas.
+  // Neurons spread through the volume of the sphere (more towards the outside), each
+  // joined to its nearest neighbours.
   _createNeurons(n) {
     this.neurons = [];
     this.synapses = [];
@@ -204,7 +204,7 @@ export class Orb {
     this.neighbors = [];
     if (!n) return;
     for (let i = 0; i < n; i++) {
-      // Dirección al azar y radio entre 0,3 y 1 (raíz cúbica: reparto uniforme en volumen).
+      // Random direction and radius between 0.3 and 1 (cube root: uniform spread in volume).
       const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u);
       const r = 0.3 + 0.7 * Math.cbrt(Math.random());
       this.neurons.push({ x: Math.cos(a) * s * r, y: u * r, z: Math.sin(a) * s * r,
@@ -230,7 +230,7 @@ export class Orb {
     });
   }
 
-  // Un impulso sale de la neurona `desde` (o de una al azar) por una de sus conexiones.
+  // An impulse leaves neuron `from` (or a random one) along one of its connections.
   _fire(since = -1) {
     if (!this.neurons.length) return;
     const i = since >= 0 ? since : (Math.random() * this.neurons.length) | 0;
@@ -245,7 +245,7 @@ export class Orb {
     if (!this.neurons.length) return;
     const cfg = NETWORK[this.statusCurrent] || NETWORK.idle;
     const slow = this.reduced ? 0.15 : 1;
-    // Impulsos nuevos espontáneos (más con la voz).
+    // New spontaneous impulses (more with the voice).
     let are_born = cfg.are_born * dt * slow * (1 + this.amp * 3);
     while (are_born > 0 && this.impulses.length < cfg.maximum) {
       if (are_born >= 1 || Math.random() < are_born) this._fire();
@@ -259,7 +259,7 @@ export class Orb {
     this.impulses = this.impulses.filter((im) => im.pos < 1);
     for (const im of arrive) {
       this.neurons[im.a].loading = 1;
-      // La neurona encendida sigue la cascada (a veces por dos caminos).
+      // The lit neuron continues the cascade (sometimes along two paths).
       if (this.impulses.length < cfg.maximum && Math.random() < cfg.continues) this._fire(im.a);
       if (this.impulses.length < cfg.maximum && Math.random() < cfg.continues * 0.3) this._fire(im.a);
     }
@@ -281,8 +281,8 @@ export class Orb {
     requestAnimationFrame((m) => this._frame(m));
     const dt = Math.min(0.05, (ms - (this.last || ms)) / 1000);
     this.last = ms;
-    if (!this.width || !this.height) return; // vista oculta (taller): no gasta nada
-    if (STYLES[this.style].brain) {      // lo dibuja el cerebro 3D, en su propio lienzo
+    if (!this.width || !this.height) return; // hidden view (workshop): costs nothing
+    if (STYLES[this.style].brain) {      // the 3D brain draws it, on its own canvas
       if (!this._clean) { this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height); this._clean = true; }
       return;
     }
@@ -292,19 +292,19 @@ export class Orb {
     this.t += dt * slow;
     const e = this.statusCurrent;
 
-    // Transiciones suaves (independientes de los fotogramas por segundo).
+    // Smooth transitions (independent of the frame rate).
     const k = (v) => 1 - Math.exp(-dt * v);
-    // Al escuchar, la amplitud es una respiración lenta y fija: nada de saltos con cada palabra reconocida.
+    // While listening the amplitude is a slow, fixed breathing: no jumps on each recognised word.
     if (e === "listening") this.ampGoal = 0.2 + 0.07 * Math.sin(this.t * 2);
     const ampBefore = this.amp;
     this.amp += (this.ampGoal - this.amp) * k(this.ampGoal > this.amp ? 14 : 5);
     this.liveliness += (LIVELINESS[e] - this.liveliness) * k(2.2);
     this.focuses += ((e === "thinking" ? 1 : 0) - this.focuses) * k(3);
     this.colorCurrent = this.colorCurrent.map((c, i) => c + (this.color[i] - c) * k(4));
-    const holo = STYLES[this.style].neurons ? 1 : 0; // el holograma gira algo más para que se note
+    const holo = STYLES[this.style].neurons ? 1 : 0; // the hologram spins a bit more so it shows
     this.turn += dt * slow * (0.12 + holo * 0.16 + this.liveliness * 0.5 + this.focuses * (0.8 - holo * 0.45));
 
-    // Ondas: una por cada subida brusca de amplitud (≈ cada palabra) y, al escuchar, un latido.
+    // Waves: one per sharp rise of amplitude (≈ each word) and, while listening, a heartbeat.
     if (!this.reduced) {
       const upload = e === "speaking" && this.ampGoal - ampBefore > 0.3;
       if (upload && this.t - this.lastPulse > 0.22) this._pulse(0.35 + this.ampGoal * 0.4);
@@ -320,7 +320,7 @@ export class Orb {
   _pulse(force) {
     this.pulses.push({ is_born: this.t, force });
     this.lastPulse = this.t;
-    // Cada palabra enciende unas cuantas neuronas a la vez.
+    // Each word lights a few neurons at once.
     for (let i = 0; i < 2 + force * 6; i++) this._fire();
     if (this.holo) burstHolo(this.holo, force);
   }
@@ -344,7 +344,7 @@ export class Orb {
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, w, h);
 
-    // Núcleo: crece con la voz y brilla más al pensar.
+    // Core: grows with the voice and shines more while thinking.
     if (style.core) {
     const rn = R * (0.42 + amp * 0.16 + c * 0.08 + breathes) * style.core;
     const core = radialSafe(ctx, cx, cy, 0, cx, cy, rn);
@@ -357,17 +357,17 @@ export class Orb {
     ctx.fill();
     }
 
-    // Rotación común: giro en Y y una inclinación que se balancea despacio.
+    // Common rotation: turn around Y and a tilt that sways slowly.
     const ay = this.turn, ax = 0.35 + Math.sin(t * 0.3) * 0.12;
     const cyR = Math.cos(ay), syR = Math.sin(ay), cxR = Math.cos(ax), sxR = Math.sin(ax);
     const project = (x, y, z) => {
       const x1 = x * cyR + z * syR, z1 = -x * syR + z * cyR;
       const y1 = y * cxR - z1 * sxR, z2 = y * sxR + z1 * cxR;
-      const p = 1 / (1.6 - z2 * 0.4); // perspectiva suave
+      const p = 1 / (1.6 - z2 * 0.4); // soft perspective
       return [cx + x1 * R * p * 1.6, cy + y1 * R * p * 1.6, z2];
     };
 
-    // Anillos orbitales: la mitad de atrás más tenue.
+    // Orbital rings: the back half is fainter.
     for (const an of this.rings) {
       const turnAn = t * an.vel * (0.3 + v);
       const ci = Math.cos(an.incl), yes = Math.sin(an.incl), cn = Math.cos(an.node), sn = Math.sin(an.node);
@@ -395,7 +395,7 @@ export class Orb {
       ctx.strokeStyle = rgba(light_shade, 0.3 + v * 0.25 + amp * 0.2);
       ctx.stroke(front);
 
-      // Un destello que recorre el anillo.
+      // A glint running round the ring.
       const a = turnAn * 2.2 + an.node;
       let x = Math.cos(a) * an.radio, y = 0, z = Math.sin(a) * an.radio;
       [y, z] = [y * ci - z * yes, y * yes + z * ci];
@@ -413,20 +413,20 @@ export class Orb {
       drawHolo(ctx, this.holo, { project, cx, cy, R, col, t, amp, liveliness: v, blink, breathes });
     }
 
-    // Partículas de la esfera: respiran, se deforman con la voz y se concentran al pensar.
+    // Sphere particles: they breathe, deform with the voice and concentrate while thinking.
     const radioBase = 1 - c * 0.35;
     for (const p of this.points) {
       const wave = Math.sin(p.x * 4 + t * 8) * Math.cos(p.y * 3 - t * 6);
       const tremor = Math.sin(t * 2 + p.phase) * 0.03 * v;
       const d = radioBase * (1 + breathes + tremor + wave * 0.2 * amp);
       const [sx, sy, z] = project(p.x * d, p.y * d, p.z * d);
-      const prof = (z + 1) / 2; // 0 detrás, 1 delante
+      const prof = (z + 1) / 2; // 0 behind, 1 in front
       ctx.fillStyle = rgba(prof > 0.6 ? light_shade : col, 0.15 + prof * (0.55 + v * 0.3));
       const s = p.tam * (0.7 + prof * 1.1) * (1 + amp * 0.4);
       ctx.fillRect(sx - s / 2, sy - s / 2, s, s);
     }
 
-    // Ondas que se expanden.
+    // Expanding waves.
     for (const pu of this.holo ? [] : this.pulses) {
       const age = (t - pu.is_born) / 1.4;
       ctx.lineWidth = 1.2 + pu.force * 1.5;
@@ -442,13 +442,13 @@ export class Orb {
     ctx.globalCompositeOperation = "source-over";
   }
 
-  // Esfera de alambre, base del proyector, conexiones, neuronas e impulsos.
+  // Wireframe sphere, projector base, connections, neurons and impulses.
   _hologram(project, cx, cy, R, col, light_shade, breathes, withoutHull = false) {
     const { ctx, t, amp, liveliness: v, focuses: c } = this;
-    // Parpadeo leve de holograma.
+    // Slight hologram flicker.
     const blink = this.reduced ? 1 : 0.9 + 0.1 * Math.sin(t * 31) * Math.sin(t * 7.3);
 
-    // Esfera de alambre: paralelos y meridianos que giran con la red.
+    // Wireframe sphere: parallels and meridians that turn with the network.
     const rg = 1.12 * (1 + breathes);
     const back = new Path2D(), front = new Path2D();
     if (!withoutHull) {
@@ -479,7 +479,7 @@ export class Orb {
     ctx.stroke(front);
     }
 
-    // Base del proyector y cono de luz (no en modo voz: ahí manda la corona).
+    // Projector base and light cone (not in voice mode: the corona rules there).
     if (!this.corona && !withoutHull) {
       const by = cy + R * 1.75, bw = R * 1.05, bh = R * 0.2;
       const cono = ctx.createLinearGradient(0, by, 0, cy - R * 0.4);
@@ -500,7 +500,7 @@ export class Orb {
         ctx.ellipse(cx, by, bw * f, bh * f, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
-      // Marcas que giran sobre la base.
+      // Marks turning on the base.
       ctx.lineWidth = 2;
       ctx.strokeStyle = rgba(light_shade, 0.45 * blink);
       for (let i = 0; i < 3; i++) {
@@ -511,16 +511,16 @@ export class Orb {
       }
     }
 
-    // Con la esfera viva (bola_holo.js) la red antigua de neuronas sobra: no se duplica.
+    // With the living sphere (orb_holo.js) the old neuron network is not needed: do not duplicate it.
     if (withoutHull) return;
-    // Posición de cada neurona: respira, se junta al pensar y se ondula con la voz.
+    // Position of each neuron: breathes, gathers while thinking and ripples with the voice.
     const pr = this.neurons.map((p) => {
       const wave = Math.sin(p.x * 4 + t * 7) * Math.cos(p.y * 3 - t * 5);
       const d = (1 - c * 0.12) * (1 + breathes + Math.sin(t * 1.4 + p.phase) * 0.035 + wave * 0.14 * amp);
       return project(p.x * d, p.y * d, p.z * d);
     });
 
-    // Conexiones: tenues; las de neuronas encendidas, más vivas.
+    // Connections: faint; those of lit neurons, brighter.
     const far = new Path2D(), near = new Path2D();
     const alive = [];
     for (const [i, j] of this.synapses) {
@@ -546,7 +546,7 @@ export class Orb {
       ctx.stroke();
     }
 
-    // Neuronas: un punto; las encendidas, con brillo alrededor.
+    // Neurons: a dot; the lit ones with a glow around.
     this.neurons.forEach((p, i) => {
       const [sx, sy, z] = pr[i];
       const prof = (z + 1) / 2;
@@ -563,7 +563,7 @@ export class Orb {
       }
     });
 
-    // Impulsos viajando: punto brillante con estela.
+    // Travelling impulses: bright dot with a trail.
     ctx.lineCap = "round";
     for (const im of this.impulses) {
       const a = pr[im.de], b = pr[im.a];
@@ -582,7 +582,7 @@ export class Orb {
     }
   }
 
-  // Líneas de barrido del holograma y una franja de luz que baja.
+  // Hologram scan lines and a band of light moving down.
   _scan(cx, cy, R, light_shade) {
     if (this.reduced) return;
     const { ctx, t } = this;
@@ -590,7 +590,7 @@ export class Orb {
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, R * 2.25, 0, Math.PI * 2);
-    ctx.clip(); // solo dentro del holograma, sin bordes rectos
+    ctx.clip(); // only inside the hologram, no straight edges
     const yb = y0 + ((t * 0.35) % 1) * height;
     const g = ctx.createLinearGradient(0, yb - R * 0.25, 0, yb + R * 0.25);
     g.addColorStop(0, rgba(light_shade, 0));
@@ -598,16 +598,16 @@ export class Orb {
     g.addColorStop(1, rgba(light_shade, 0));
     ctx.fillStyle = g;
     ctx.fillRect(x0, yb - R * 0.25, width, R * 0.5);
-    // Rayas: se «borra» una línea fina de cada tres píxeles.
+    // Stripes: one thin line out of every three pixels is "erased".
     ctx.globalCompositeOperation = "destination-out";
     ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
     const phase_shift = (t * 12) % 3;
     for (let y = y0 + phase_shift; y < y0 + height; y += 3) ctx.fillRect(x0, y, width, 1);
-    ctx.restore(); // vuelve también a «lighter»
+    ctx.restore(); // also goes back to "lighter"
   }
 
-  // Anillo de rayas alrededor de la esfera (modo voz): cada raya sigue la voz con
-  // su propio ruido, así parece un espectro aunque solo llegue una amplitud.
+  // Ring of bars around the sphere (voice mode): each bar follows the voice with
+  // its own noise, so it looks like a spectrum although only one amplitude arrives.
   _corona(cx, cy, R, col, light_shade) {
     const { ctx, t, amp, liveliness: v } = this;
     const n = this.bars.length;
@@ -628,7 +628,7 @@ export class Orb {
       ctx.lineTo(cx + cA * (r0 + length), cy + sA * (r0 + length));
       ctx.stroke();
     }
-    // Marcas finas por dentro, como un dial.
+    // Fine marks inside, like a dial.
     ctx.lineWidth = 1;
     ctx.strokeStyle = rgba(col, 0.25);
     for (let i = 0; i < 180; i++) {
@@ -643,7 +643,7 @@ export class Orb {
   }
 }
 
-// Degradado radial a prueba de radios negativos o no finitos (el lienzo lanza error si r < 0).
+// Radial gradient that survives negative or non-finite radii (the canvas throws if r < 0).
 function radialSafe(ctx, x0, y0, r0, x1, y1, r1) {
   const ok = (r) => (Number.isFinite(r) && r > 0 ? r : 0);
   return ctx.createRadialGradient(x0, y0, ok(r0), x1, y1, Math.max(ok(r1), 0.01));

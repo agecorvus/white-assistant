@@ -1,15 +1,15 @@
-// Escena 3D del taller: cámara, luces, sombras, suelo y control de cámara.
-// Cámara: botón derecho (o Alt + izquierdo) para girar, rueda para acercar,
-// botón central (o Mayús + derecho) para desplazar, F o doble clic para centrar.
+// The workshop's 3D scene: camera, lights, shadows, floor and camera control.
+// Camera: right button (or Alt + left) to rotate, wheel to zoom,
+// middle button (or Shift + right) to pan, F or double click to centre.
 
 import * as THREE from "../../vendor/three.module.min.js";
 
-// Entorno para los reflejos del metal (USB, cristales, condensadores): una sala
-// con paneles de luz, generada por código (nada que descargar).
+// Environment for metal reflections (USB, crystals, capacitors): a room
+// with light panels, generated in code (nothing to download).
 function environment(renderer) {
   const living_room = new THREE.Scene();
   const walls = new THREE.Mesh(new THREE.BoxGeometry(20, 10, 20),
-    new THREE.MeshBasicMaterial({ color: 0x2c3036, side: THREE.BackSide }));  // gris: el metal se ve metal
+    new THREE.MeshBasicMaterial({ color: 0x2c3036, side: THREE.BackSide }));  // grey: metal looks like metal
   living_room.add(walls);
   const panel = (x, y, z, w, h, color, look) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
@@ -37,11 +37,11 @@ export function createScene(canvas) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x07080a, 34, 80);
   scene.environment = environment(renderer);
-  scene.environmentIntensity = 0.75;   // reflejos del metal (USB, cristal, pines) más vivos
+  scene.environmentIntensity = 0.75;   // livelier metal reflections (USB, crystal, pins)
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
   const orbit = { radio: 20, theta: Math.PI / 5, phi: 0.9, goal: new THREE.Vector3(0, 0, 2) };
-  let target = null; // animación suave al centrar
+  let target = null; // smooth animation when centring
 
   function placeCamera() {
     const { radio, theta, phi, goal } = orbit;
@@ -54,7 +54,7 @@ export function createScene(canvas) {
   }
   placeCamera();
 
-  // Luces: cielo frío, luz principal con sombras suaves y un contraluz cian.
+  // Lights: cool sky, main light with soft shadows and a cyan backlight.
   scene.add(new THREE.HemisphereLight(0xe6e9ee, 0x0a0b0d, 0.6));
   const sol = new THREE.DirectionalLight(0xffffff, 2.2);
   sol.position.set(9, 22, 12);
@@ -70,7 +70,7 @@ export function createScene(canvas) {
   contra.position.set(-12, 8, -14);
   scene.add(contra);
 
-  // Suelo: tapete oscuro que recibe sombras y rejilla cian tipo holograma.
+  // Floor: dark mat that receives shadows and a cyan hologram-like grid.
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ opacity: 0.45 }));
   mat.rotation.x = -Math.PI / 2;
   mat.receiveShadow = true;
@@ -98,12 +98,12 @@ export function createScene(canvas) {
   new ResizeObserver(adjust).observe(canvas);
   adjust();
 
-  // Control de cámara.
-  let dragging = null; // {modo: "girar"|"desplazar", x, y}
+  // Camera control.
+  let dragging = null; // {mode: "rotate"|"pan", x, y}
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("pointerdown", (e) => {
     let mode = null;
-    if (e.button === 1 || (e.button === 2 && e.shiftKey)) mode = "desplazar";
+    if (e.button === 1 || (e.button === 2 && e.shiftKey)) mode = "pan";
     else if (e.button === 2 || (e.button === 0 && e.altKey)) mode = "rotate";
     if (!mode) return;
     e.preventDefault();
@@ -118,7 +118,7 @@ export function createScene(canvas) {
       orbit.theta -= dx * 0.006;
       orbit.phi = Math.min(1.45, Math.max(0.12, orbit.phi - dy * 0.006));
     } else {
-      // Desplaza el punto de mira por el suelo, en el sentido de la pantalla.
+      // Moves the look-at point across the floor, in screen directions.
       const k = orbit.radio * 0.0016;
       const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0).setY(0).normalize();
       const background = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 2).setY(0).normalize();
@@ -129,7 +129,7 @@ export function createScene(canvas) {
   });
   canvas.addEventListener("pointerup", () => { dragging = null; });
 
-  // Táctil: dos dedos arrastrando = girar la vista; tres dedos = desplazarla (el pellizco sigue siendo zoom/tamaño).
+  // Touch: two fingers dragging = rotate the view; three fingers = pan it (pinch is still zoom/size).
   const taps = new Map();
   let middle = null;
   const middleTaps = () => {
@@ -164,15 +164,15 @@ export function createScene(canvas) {
   canvas.addEventListener("pointerup", dropTap, true);
   canvas.addEventListener("pointercancel", dropTap, true);
   canvas.addEventListener("wheel", (e) => {
-    if (e.ctrlKey || e.shiftKey) return; // reservado para girar y escalar piezas
+    if (e.ctrlKey || e.shiftKey) return; // reserved for rotating and scaling parts
     e.preventDefault();
     target = null;
     orbit.radio = Math.min(60, Math.max(2.5, orbit.radio * (1 + Math.sign(e.deltaY) * 0.1)));
     placeCamera();
   }, { passive: false });
 
-  // Centrar la cámara en un objeto (o en todo), con una transición corta.
-  // Con enAltura se mira al medio del objeto, no al suelo: una casa es alta y se cortaba.
+  // Centre the camera on an object (or on everything), with a short transition.
+  // With inElevation it looks at the middle of the object, not at the floor: a house is tall and got cut off.
   function center(object, { inElevation = false } = {}) {
     const box = new THREE.Box3().setFromObject(object);
     if (box.isEmpty()) return;
@@ -182,7 +182,7 @@ export function createScene(canvas) {
     target = { goal: middle, radio: Math.min(60, Math.max(4, tam * (inElevation ? 1.5 : 1.25))) };
   }
 
-  // Vistas fijas como en un programa de CAD: la cámara gira hasta ponerse en el ángulo pedido.
+  // Fixed views as in a CAD program: the camera turns until it reaches the requested angle.
   const VIEWS = { iso: [Math.PI / 5, 0.9], up: [0, 0.12], front: [0, 1.45], right: [Math.PI / 2, 1.45] };
   function view(name, object) {
     const [theta, phi] = VIEWS[name] || VIEWS.iso;
@@ -192,7 +192,7 @@ export function createScene(canvas) {
     target = {
       goal: has ? box.getCenter(new THREE.Vector3()).setY(0) : orbit.goal.clone(),
       radio: has ? Math.min(60, Math.max(4, tam * 1.25)) : orbit.radio,
-      // Por el camino corto: sin dar la vuelta entera.
+      // The short way round: without doing a full turn.
       theta: orbit.theta + Math.atan2(Math.sin(theta - orbit.theta), Math.cos(theta - orbit.theta)), phi,
     };
   }

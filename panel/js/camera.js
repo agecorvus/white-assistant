@@ -1,14 +1,14 @@
-// La cámara enchufada al servidor: se ve aquí como en un espejo, con indicador, y sus manos
-// pueden mover las piezas del taller. Se piden fotos sueltas con el token; nada se guarda.
+// The camera plugged into the server: shown here as in a mirror, with an indicator, and your hands
+// can move the workshop parts. Single frames are requested with the token; nothing is stored.
 
 import { api, token } from "./api.js";
 import { Hands, turnPhysical } from "./workshop/hands.js";
 
-const PERIOD_MS = 66;   // unas 15 imágenes por segundo
+const PERIOD_MS = 66;   // about 15 frames per second
 
 export function beginCamera({ $, workshop }) {
   const panel = $("panel-camera"), canvas = $("canvas-camera"), status = $("status-camera");
-  const withoutMirror = document.createElement("canvas");   // la imagen derecha, para buscar manos
+  const withoutMirror = document.createElement("canvas");   // the unflipped image, to look for hands
   let settings = { turn: 0, flip_h: false, flip_v: false, size: 1 };
   let lit = false, viendo = false, hands = null, detector = null;
 
@@ -32,7 +32,7 @@ export function beginCamera({ $, workshop }) {
       applySize();
       show(r.lit);
     } catch (e) {
-      if (e.message === "No hay servicio de cámara" || e.message === "Not Found") { $("btn-camera").hidden = true; return false; }   // «Not Found»: cerebro aún sin cámara
+      if (e.message === "There is no camera service" || e.message === "Not Found") { $("btn-camera").hidden = true; return false; }   // "Not Found": a brain without a camera yet
       show(false);
     }
     return true;
@@ -73,14 +73,14 @@ export function beginCamera({ $, workshop }) {
         if (r.ok) {
           const image = await createImageBitmap(await r.blob());
           if (lit) {
-            // Se ve como en un espejo (cabeza a la izquierda → imagen a la izquierda). Las manos usan la imagen sin reflejar.
+            // Shown as in a mirror (head to the left → image to the left). Hands use the unflipped image.
             draw(canvas, image, settings.turn, settings.flip_h ? 1 : -1, settings.flip_v ? -1 : 1);
             if (hands) searchHands(image);
-            else status.textContent = "Cámara encendida. No se graba.";
+            else status.textContent = "Camera on. Nothing is recorded.";
           }
           image.close();
         } else status.textContent = "Esperando imagen…";
-      } catch { status.textContent = "Sin conexión con la cámara."; }
+      } catch { status.textContent = "No connection to the camera."; }
       await new Promise((f) => setTimeout(f, Math.max(10, PERIOD_MS - (performance.now() - starts))));
     }
     viendo = false;
@@ -93,13 +93,13 @@ export function beginCamera({ $, workshop }) {
     try { r = detector.detectForVideo(withoutMirror, performance.now()); } catch { return; }
     const views = r?.landmarks || [];
     hands.process(views);
-    status.textContent = views.length ? `Manos en el taller: ${views.length}` : "Manos en el taller: enseña una mano.";
+    status.textContent = views.length ? `Hands in the workshop: ${views.length}` : "Hands in the workshop: show a hand.";
   }
 
   async function kickOffHands() {
     const t = workshop();
-    if (!t) { status.textContent = "Abre primero el taller 3D."; return; }
-    status.textContent = "Cargando el modelo de manos…";
+    if (!t) { status.textContent = "Open the 3D workshop first."; return; }
+    status.textContent = "Loading the hand model…";
     if (!detector) {
       const { FilesetResolve, HandLandmarker } = await import("../vendor/mediapipe/vision_bundle.mjs");
       const wasm = await FilesetResolve.forVisionTasks("./vendor/mediapipe/");
@@ -121,15 +121,15 @@ export function beginCamera({ $, workshop }) {
   }
 
   $("btn-camera").addEventListener("click", () => put(!lit));
-  $("btn-camera-turn_off").addEventListener("click", () => put(false));
+  $("btn-camera-turn-off").addEventListener("click", () => put(false));
   $("btn-camera-rotate").addEventListener("click", () => adjust({ turn: (settings.turn + 90) % 360 }));
   $("btn-camera-flip-h").addEventListener("click", () => adjust({ flip_h: !settings.flip_h }));
   $("btn-camera-flip-v").addEventListener("click", () => adjust({ flip_v: !settings.flip_v }));
   $("btn-camera-hands").addEventListener("click", () => (hands ? stopHands() : kickOffHands().catch(() => {
-    status.textContent = "No se pudo cargar el modelo de manos.";
+    status.textContent = "The hand model could not be loaded.";
   })));
 
-  // Puede encenderse por voz: se mira cada pocos segundos.
+  // It can be turned on by voice: checked every few seconds.
   (async function watch() {
     if (await consult()) setTimeout(watch, document.body.classList.contains("only-camera") ? 1000 : 4000);
   })();

@@ -1,14 +1,14 @@
-// Traduce el ratón a eventos abstractos del taller.
+// Turns the mouse into abstract workshop events.
 //
-// Los mismos eventos llegarán en la fase 7 desde las manos (MediaPipe) por
-// websocket local, así que el taller no sabe ni le importa de dónde vienen:
-//   coger   {x, y}        botón izquierdo pulsado
-//   mover   {x, y}        arrastrando
-//   soltar  {x, y}        botón soltado
-//   girar   {angulo}      Mayús + rueda, o teclas Q / E
-//   escalar {factor}      Ctrl + rueda, o teclas + / −
-//   señalar {x, y}        el puntero pasa por encima (sin pulsar)
-// x e y van normalizadas de 0 a 1 respecto al lienzo.
+// The same events come from the hands (MediaPipe) through the server camera,
+// so the workshop neither knows nor cares where they come from:
+//   grab    {x, y}        left button pressed
+//   move    {x, y}        dragging
+//   drop    {x, y}        button released
+//   rotate  {angle}       Shift + wheel, or the Q / E keys
+//   scale_by {factor}     Ctrl + wheel, or the + / − keys
+//   point_at {x, y}       the pointer hovers (not pressed)
+// x and y are normalised from 0 to 1 over the canvas.
 
 export class ControlsMouse extends EventTarget {
   constructor(canvas) {
@@ -21,7 +21,7 @@ export class ControlsMouse extends EventTarget {
       return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
     };
 
-    // Gestos táctiles: pellizcar (tamaño de la pieza elegida, o zoom) y doble toque.
+    // Touch gestures: pinch (size of the chosen part, or zoom) and double tap.
     const fingers = new Map();
     let distance = 0, lastTap = 0, lastX = 0, lastY = 0;
     const separation = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -43,7 +43,7 @@ export class ControlsMouse extends EventTarget {
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (fingers.size === 2) {
         const d = separation();
-        if (distance > 0) this.emit("pellizcar", { factor: d / distance });
+        if (distance > 0) this.emit("pinch", { factor: d / distance });
         distance = d;
       }
     }, true);
@@ -53,7 +53,7 @@ export class ControlsMouse extends EventTarget {
 
     canvas.addEventListener("pointerdown", (e) => {
       if (fingers.size > 1) return;
-      if (e.button !== 0 || e.altKey) return; // Alt/derecho = cámara
+      if (e.button !== 0 || e.altKey) return; // Alt/right = camera
       this.pressed = true;
       canvas.setPointerCapture(e.pointerId);
       this.emit("grab", norm(e));

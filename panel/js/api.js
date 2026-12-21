@@ -1,4 +1,4 @@
-// Cliente de la API del cerebro. El token se guarda solo en este navegador.
+// Client for the brain's API. The token is stored only in this browser.
 
 const KEY = "white_token";
 
@@ -20,10 +20,10 @@ export async function api(path, { method = "GET", body } = {}) {
     options.body = JSON.stringify(body);
   }
   const r = await fetch(path, options);
-  if (r.status === 401) throw new ErrorAccess("Token no válido");
+  if (r.status === 401) throw new ErrorAccess("Invalid token");
   if (!r.ok) {
     let detail = r.statusText;
-    try { detail = (await r.json()).detail || detail; } catch { /* sin cuerpo */ }
+    try { detail = (await r.json()).detail || detail; } catch { /* no body */ }
     throw new Error(detail);
   }
   return r.json();

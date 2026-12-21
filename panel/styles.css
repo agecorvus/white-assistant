@@ -1,4 +1,4 @@
-/* White: fondo oscuro, acentos blancos sobre fondo negro. */
+/* White: dark background, white accents on black. */
 
 :root {
   --background: #050506;
@@ -30,7 +30,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 
 button, input { font: inherit; color: inherit; }
 
-/* ---------- barra superior ---------- */
+/* ---------- top bar ---------- */
 .bar {
   display: flex; align-items: center; gap: 12px;
   padding: 10px 18px;
@@ -66,11 +66,11 @@ button, input { font: inherit; color: inherit; }
   color: var(--cyan-soft);
 }
 .button:hover { background: rgba(255, 255, 255, 0.22); }
-.button-peligro { background: rgba(255, 84, 112, 0.1); border-color: rgba(255, 84, 112, 0.5); color: #ffb3c0; }
-.button-peligro:hover { background: rgba(255, 84, 112, 0.2); }
+.button-danger { background: rgba(255, 84, 112, 0.1); border-color: rgba(255, 84, 112, 0.5); color: #ffb3c0; }
+.button-danger:hover { background: rgba(255, 84, 112, 0.2); }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
-/* ---------- rejilla principal ---------- */
+/* ---------- main grid ---------- */
 .grid {
   flex: 1; min-height: 0;
   display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px;
@@ -79,7 +79,7 @@ button, input { font: inherit; color: inherit; }
 
 .middle { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
 
-.escenario { position: relative; height: 38vh; min-height: 220px; }
+.stage { position: relative; height: 38vh; min-height: 220px; }
 #orb { width: 100%; height: 100%; display: block; }
 .status-orb {
   position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%);
@@ -126,7 +126,7 @@ button, input { font: inherit; color: inherit; }
 }
 .input input:focus { border-color: var(--cyan); outline: none; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15); }
 
-/* ---------- columna lateral ---------- */
+/* ---------- side column ---------- */
 .lateral { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .card {
   padding: 12px 14px; border-radius: var(--radio);
@@ -154,7 +154,7 @@ button, input { font: inherit; color: inherit; }
 .bar-spending { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); margin-top: 3px; }
 .bar-spending > i { display: block; height: 100%; border-radius: 2px; background: var(--cyan); }
 
-/* ---------- pestañas ---------- */
+/* ---------- tabs ---------- */
 .tabs { display: flex; gap: 4px; margin-left: 16px; }
 .tab {
   padding: 5px 14px; border-radius: 999px; cursor: pointer;
@@ -164,8 +164,8 @@ button, input { font: inherit; color: inherit; }
 .tab.enabled { border-color: var(--edge); color: var(--cyan); background: rgba(255, 255, 255, 0.08); }
 .view[hidden] { display: none; }
 
-/* ---------- taller 3D ---------- */
-.escenario-3d {
+/* ---------- 3D workshop ---------- */
+.stage-3d {
   position: relative; flex: 1; min-height: 320px;
   border: 1px solid var(--edge); border-radius: var(--radio); overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, #16181c, #050506 75%);
@@ -175,15 +175,15 @@ button, input { font: inherit; color: inherit; }
   position: absolute; top: 10px; left: 12px; font-size: 13px; color: var(--cyan-soft);
   text-shadow: 0 0 6px #000;
 }
-.subtitulo {
+.subtitle {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
   max-width: 80%; padding: 6px 14px; border-radius: 10px; text-align: center;
   background: rgba(5, 5, 6, 0.75); border: 1px solid var(--edge);
 }
-.subtitulo:empty { display: none; }
+.subtitle:empty { display: none; }
 .help-workshop { margin: 0; font-size: 12px; color: var(--dim); }
-.paleta { display: flex; flex-wrap: wrap; gap: 6px; }
-.paleta .button { padding: 5px 10px; font-size: 13px; }
+.palette { display: flex; flex-wrap: wrap; gap: 6px; }
+.palette .button { padding: 5px 10px; font-size: 13px; }
 .row-buttons { display: flex; gap: 6px; margin-top: 8px; }
 .listing-problems li { font-size: 13px; padding-left: 10px; border-left: 3px solid var(--alert); }
 .listing-problems li.error { border-left-color: var(--bad); }
@@ -191,7 +191,7 @@ button, input { font: inherit; color: inherit; }
 .listing-purchase li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .listing-purchase a { color: var(--cyan-soft); }
 
-/* ---------- acceso ---------- */
+/* ---------- access ---------- */
 dialog {
   border: 1px solid var(--edge); border-radius: var(--radio);
   background: var(--background-2); color: var(--text); max-width: 420px;
@@ -203,7 +203,7 @@ dialog input {
 }
 .error { color: var(--bad); }
 
-/* ---------- registro ---------- */
+/* ---------- log ---------- */
 .log { gap: 10px; }
 .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .filters label { color: var(--dim); font-size: 14px; display: flex; gap: 6px; align-items: center; }
@@ -225,14 +225,14 @@ dialog input {
 .chart { display: flex; align-items: flex-end; gap: 2px; height: 110px; padding-top: 6px;
            border-bottom: 1px solid var(--edge); }
 .chart .day { flex: 1; display: flex; flex-direction: column-reverse; min-width: 3px; height: 100%; }
-.chart .tramo { width: 100%; border-radius: 2px 2px 0 0; }
+.chart .segment { width: 100%; border-radius: 2px 2px 0 0; }
 .legend { display: flex; gap: 10px; font-size: 12px; color: var(--dim); margin-top: 6px; flex-wrap: wrap; }
 .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
 .prov-claude { background: var(--cyan); }
 .prov-gemini { background: var(--alert); }
 .prov-gpt { background: var(--ok); }
 
-/* ---------- ajustes ---------- */
+/* ---------- settings ---------- */
 .settings { overflow-y: auto; gap: 14px; }
 .form-settings { display: flex; flex-direction: column; gap: 10px; }
 .form-settings h2 { margin-top: 6px; }
@@ -248,7 +248,7 @@ dialog input {
 .actions-settings { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .table-log input[type="checkbox"]:disabled { opacity: 0.35; }
 
-/* ---------- bienvenida ---------- */
+/* ---------- welcome ---------- */
 .welcome { max-width: 560px; display: flex; flex-direction: column; gap: 10px; }
 .steps-welcome { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .steps-welcome li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; }
@@ -259,29 +259,29 @@ dialog input {
 .steps-welcome small { display: block; color: var(--dim); }
 .following-step { margin: 4px 0 0; padding: 8px 10px; border-left: 3px solid var(--cyan); background: rgba(255, 255, 255, 0.06); }
 
-/* ---------- móvil ---------- */
+/* ---------- mobile ---------- */
 @media (max-width: 860px) {
   .tabs { margin-left: 4px; }
   body { overflow: auto; }
   .grid { grid-template-columns: 1fr; }
-  .escenario { height: 28vh; }
+  .stage { height: 28vh; }
   .history { max-height: 50vh; }
 }
 
 
-/* ---------- móvil (pantalla táctil, vertical) ---------- */
+/* ---------- mobile (touch screen, portrait) ---------- */
 @media (max-width: 700px) {
   html, body { max-width: 100vw; overflow-x: hidden; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .bar { flex-wrap: wrap; gap: 6px; padding: 8px 10px; padding-top: calc(8px + env(safe-area-inset-top)); }
   .bar-right { margin-left: auto; gap: 6px; }
   .chip-alert { order: 5; width: 100%; }
-  /* Pestañas abajo, como una app: fáciles de tocar con el pulgar. */
+  /* Tabs at the bottom, like an app: easy to tap with the thumb. */
   .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; gap: 0;
     background: #050b14; border-top: 1px solid var(--edge); padding-bottom: env(safe-area-inset-bottom); }
   .tab { flex: 1; min-height: 56px; border-radius: 0; font-size: 14px; padding: 6px 2px; white-space: nowrap; }
   .grid, .grid > *, .middle, .lateral { min-width: 0; max-width: 100%; }
-  .escenario { height: 34vh; }
+  .stage { height: 34vh; }
   .input { flex-wrap: wrap; margin-bottom: 12px; }
   .input input { flex: 1 1 100%; min-height: 48px; font-size: 16px; } /* 16px: iOS no hace zoom */
   .input select, .input .button { flex: 1 1 40%; min-height: 48px; }
@@ -289,10 +289,10 @@ dialog input {
   .history { max-height: 40vh; }
   .card, .panel, section { max-width: 100%; overflow-wrap: anywhere; }
   .workshop-bar, .bar-workshop { flex-wrap: wrap; }
-  /* Taller 3D en el móvil: el lienzo arriba (tocar y arrastrar), las piezas debajo y todo se desplaza. */
+  /* 3D workshop on mobile: canvas on top (tap and drag), parts below and everything scrolls. */
   .grid.view { flex: none; min-height: auto; padding: 10px; }
   #view-workshop .middle { display: block; }
-  .escenario-3d { flex: none; height: 52vh; min-height: 280px; }
+  .stage-3d { flex: none; height: 52vh; min-height: 280px; }
   .help-workshop { display: none; }
   .track { font-size: 11px; max-width: 90%; }
   .lateral { overflow: visible; }
@@ -303,19 +303,19 @@ dialog input {
 }
 .listing-problems li.dim { border-left-color: transparent; padding-left: 0; }
 
-/* Código Arduino generado */
+/* Generated Arduino code */
 .code { max-height: 320px; overflow: auto; margin: 8px 0 0; padding: 8px; font-size: 12px; line-height: 1.4;
           background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px;
           white-space: pre; }
 
-/* ---------- catálogo y simulación del taller ---------- */
+/* ---------- workshop catalogue and simulation ---------- */
 .finder-parts { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 6px 10px;
   background: transparent; color: inherit; border: 1px solid var(--edge, #2a3a4a); border-radius: 8px; font: inherit; font-size: 13px; }
-.paleta-groups { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
-.paleta-groups h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
-.paleta-groups .paleta .without-verify { border-style: dashed; }
-.paleta-groups .paleta .verify { padding: 0 .45em; margin-left: -.3em; color: var(--ok, #4caf50); }
-.paleta-groups .destacada { outline: 2px solid var(--alert); }
+.palette-groups { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.palette-groups h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.palette-groups .palette .without-verify { border-style: dashed; }
+.palette-groups .palette .verify { padding: 0 .45em; margin-left: -.3em; color: var(--ok, #4caf50); }
+.palette-groups .destacada { outline: 2px solid var(--alert); }
 .verdict { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 14px;
   border: 1px solid currentColor; }
 .verdict.works { color: var(--ok); }
@@ -328,7 +328,7 @@ dialog input {
 .listing-currents li.high { color: var(--alert); }
 .listing-currents li.excesiva { color: var(--bad); }
 
-/* ---------- proyectos del taller (Obsidian) ---------- */
+/* ---------- workshop projects (Obsidian) ---------- */
 .form-project { display: flex; flex-direction: column; }
 .form-project[hidden] { display: none; }
 .listing-projects { list-style: none; margin: 10px 0 0; padding: 0; max-height: 180px; overflow-y: auto; font-size: 13px; }
@@ -341,7 +341,7 @@ dialog input {
 .detail-project select { margin-bottom: 0; background: var(--background-2); }
 .capture-project { width: 100%; border-radius: 8px; border: 1px solid var(--edge); }
 
-/* ---------- red y agentes (fase 2 bis) ---------- */
+/* ---------- network and agents ---------- */
 .listing-network, .listing-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
 .listing-network .node { display: grid; gap: 3px; }
 .marks { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -355,7 +355,7 @@ dialog input {
 .token-new[hidden] { display: none; }
 .token-new input { padding: 6px 8px; border-radius: 8px; background: var(--background); border: 1px solid var(--alert);
   font-family: ui-monospace, monospace; font-size: 12px; }
-.subtarjeta { margin: 14px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+.subcard { margin: 14px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
   color: var(--dim); }
 .listing-tasks li { padding-left: 10px; border-left: 3px solid var(--dim); }
 .listing-tasks li.ok { border-left-color: var(--ok); }
@@ -365,7 +365,7 @@ dialog input {
   color: var(--dim); }
 .node .actions { display: flex; gap: 6px; margin-top: 2px; }
 
-/* ---------- avisos con prioridad y emergentes ---------- */
+/* ---------- prioritised alerts and popups ---------- */
 .row-silence { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 .listing-problems li.dim-info { border-left-color: var(--dim); color: var(--dim); }
 .priority { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px;
@@ -373,21 +373,21 @@ dialog input {
 .priority.urgent { color: var(--bad); }
 .priority.important { color: var(--alert); }
 .priority.info { color: var(--dim); }
-.emergentes { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px;
+.popups { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px;
   z-index: 50; max-width: 380px; }
 .popup { background: rgba(10, 20, 30, .95); border: 1px solid var(--alert); border-radius: 10px;
   padding: 10px 14px; cursor: pointer; box-shadow: 0 4px 18px rgba(0, 0, 0, .5); }
 .popup.urgent { border-color: var(--bad); }
 
-/* Dispositivos de la red (ARP) */
+/* Network devices (ARP) */
 .listing-tasks li .button-mini { display: block; margin-top: 4px; }
 .known { margin-top: 6px; font-size: 13px; }
 .known summary { cursor: pointer; color: var(--dim); }
 .known ul { margin-top: 6px; }
 
-/* ---------- modo voz (altavoces): solo el núcleo, sin chat escrito ---------- */
+/* ---------- voice mode (speakers): just the core, no written chat ---------- */
 #btn-speakers.active { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(255, 255, 255, 0.35); }
-.hud, .hud-salir { display: none; }
+.hud, .hud-exit { display: none; }
 body.mode-voice { background: radial-gradient(ellipse at 50% 45%, #07131f 0%, #020409 70%); }
 body.mode-voice .bar,
 body.mode-voice .lateral,
@@ -397,11 +397,11 @@ body.mode-voice .selector-ai,
 body.mode-voice .input .button { display: none; }
 body.mode-voice #view-assistant { grid-template-columns: 1fr; padding: 0; }
 body.mode-voice .middle { position: relative; gap: 0; }
-body.mode-voice .escenario { flex: 1; height: auto; min-height: 0; }
+body.mode-voice .stage { flex: 1; height: auto; min-height: 0; }
 body.mode-voice .status-orb { bottom: 18%; color: var(--cyan-soft); letter-spacing: 0.4em; font-size: 11px; }
-/* Limpio: los datos de las esquinas solo salen si se los pides (tecla D o «muestra los datos»). */
+/* Clean: the corner data only shows when asked for (D key or “show the data”). */
 body.mode-voice.data .hud { display: block; }
-body.mode-voice .hud-salir { display: none; }
+body.mode-voice .hud-exit { display: none; }
 body.mode-voice:not(.data) .status-orb { opacity: 0.35; }
 .hud { position: absolute; inset: 0; pointer-events: none; font-size: 11px; letter-spacing: 0.18em;
   text-transform: uppercase; color: var(--dim); }
@@ -410,14 +410,14 @@ body.mode-voice:not(.data) .status-orb { opacity: 0.35; }
 .hud-up-left { position: absolute; top: 20px; left: 24px; color: var(--cyan-soft); letter-spacing: 0.3em; }
 .hud-up-left span { color: var(--cyan); text-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
 .hud-up-left small { color: var(--dim); }
-.hud-up-der { position: absolute; top: 20px; right: 70px; text-align: right; }
+.hud-up-right { position: absolute; top: 20px; right: 70px; text-align: right; }
 .hud-data { position: absolute; right: 24px; bottom: 90px; margin: 0; text-align: right; }
 .hud-data dt { font-size: 9px; opacity: 0.7; }
 .hud-data dd { margin: 2px 0 12px; color: var(--cyan-soft); font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
 .hud-down { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); white-space: nowrap;
   font-size: 10px; opacity: 0.55; }
-.hud-salir { position: absolute; top: 14px; right: 20px; z-index: 2; }
-/* La orden se escribe en una línea fina y casi invisible, centrada abajo. */
+.hud-exit { position: absolute; top: 14px; right: 20px; z-index: 2; }
+/* The order is typed on a thin, almost invisible line, centred at the bottom. */
 body.mode-voice:not(.typing) .input { display: none; }
 body.mode-voice .input { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
   width: min(560px, 80vw); }
@@ -434,44 +434,44 @@ body.mode-voice .input input:focus { box-shadow: none; border-bottom-color: rgba
 .listing-models .model3d { padding: 4px 8px; font-size: 12.5px; text-align: left; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 
-/* Pantalla limpia: solo la bola. El texto y los paneles salen desde el menú ☰ */
-.menu-rayas { position: relative; }
-.menu-desplegable { position: absolute; right: 0; top: 110%; z-index: 60; min-width: 220px; display: flex; flex-direction: column;
+/* Clean screen: just the orb. Text and panels come out of the ☰ menu */
+.menu-lines { position: relative; }
+.menu-drop { position: absolute; right: 0; top: 110%; z-index: 60; min-width: 220px; display: flex; flex-direction: column;
   background: #07111c; border: 1px solid var(--edge); border-radius: 10px; padding: 6px; }
-.menu-desplegable[hidden] { display: none; }
-.menu-desplegable button { text-align: left; padding: 10px 12px; background: transparent; color: inherit; border: 0; border-radius: 8px; min-height: 44px; }
-.menu-desplegable button:hover, .menu-desplegable button[aria-pressed="true"] { background: rgba(255, 255, 255, .12); }
+.menu-drop[hidden] { display: none; }
+.menu-drop button { text-align: left; padding: 10px 12px; background: transparent; color: inherit; border: 0; border-radius: 8px; min-height: 44px; }
+.menu-drop button:hover, .menu-drop button[aria-pressed="true"] { background: rgba(255, 255, 255, .12); }
 .last-answer { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(640px, 88%);
   text-align: center; color: var(--cyan-soft, #9fe9f5); font-size: 15px; margin: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
 .last-answer.visible { opacity: 1; }
 #orb.listening { filter: drop-shadow(0 0 18px rgba(255, 255, 255, .8)); }
 body:not(.typing) #view-assistant .history,
 body:not(.typing) #view-assistant .input { display: none; }
-body:not(.paneles) #view-assistant .lateral { display: none; }
-body:not(.paneles) #view-assistant.grid { grid-template-columns: 1fr; }
-body:not(.typing):not(.paneles) #view-assistant .escenario { height: 78vh; }
+body:not(.panels) #view-assistant .lateral { display: none; }
+body:not(.panels) #view-assistant.grid { grid-template-columns: 1fr; }
+body:not(.typing):not(.panels) #view-assistant .stage { height: 78vh; }
 body.typing .last-answer { display: none; }
 
-/* El selector de color de la bola está oculto; sale desde el menú ☰ → «Color de la bola». */
-body.orb-aj:not(.mode-voice) .settings-orb { display: block; }
+/* The orb colour picker is hidden; it opens from the ☰ menu → “Orb colour”. */
+body.orb-settings:not(.mode-voice) .settings-orb { display: block; }
 
-/* Móvil limpio: la barra solo lleva ☰; vigía, gasto, pantalla completa, modo voz y salir van en el menú. */
+/* Clean mobile: the bar only has ☰; watcher, spend, full screen, voice mode and sign out are in the menu. */
 @media (max-width: 700px) {
-  #chip-screen, #chip-spending, #btn-speakers, #btn-screen, #btn-salir { display: none !important; }
+  #chip-screen, #chip-spending, #btn-speakers, #btn-screen, #btn-exit { display: none !important; }
 }
-/* En ordenador el menú no repite lo que ya está en la barra. */
+/* On a computer the menu does not repeat what is already in the bar. */
 @media (min-width: 701px) {
-  #menu-speakers, #menu-screen, #menu-salir { display: none; }
+  #menu-speakers, #menu-screen, #menu-exit { display: none; }
 }
 
-/* Salida siempre a mano del modo voz (la barra se oculta ahí): discreta, arriba a la derecha. */
-.voice-salir { display: none; }
-body.mode-voice .voice-salir { display: block; position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 50;
+/* Exit always at hand in voice mode (the bar is hidden there): discreet, top right. */
+.voice-exit { display: none; }
+body.mode-voice .voice-exit { display: block; position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 50;
   background: rgba(2, 8, 16, 0.55); color: var(--cyan-soft); border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 999px; padding: 8px 14px; font-size: 13px; opacity: 0.55; }
-body.mode-voice .voice-salir:active, body.mode-voice .voice-salir:hover { opacity: 1; }
+body.mode-voice .voice-exit:active, body.mode-voice .voice-exit:hover { opacity: 1; }
 
-/* Barra del taller (vistas, deshacer, medir) */
+/* Workshop bar (views, undo, measure) */
 .bar-workshop { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: var(--panel, #0d1620); border: 1px solid var(--edge, #22384d); border-radius: 10px; margin-bottom: 6px; }
 .group-bar { display: flex; gap: 2px; padding-right: 6px; border-right: 1px solid var(--edge, #22384d); }
 .group-bar:last-child { border-right: 0; }
@@ -508,7 +508,7 @@ body.mode-voice .voice-salir:active, body.mode-voice .voice-salir:hover { opacit
 .settings-gestures input[type=range] { width: 110px; }
 .legend-gestures { margin: 6px 0 0; opacity: .6; line-height: 1.35; }
 
-/* Semáforos de equipos (punto 14): color + icono + texto */
+/* Machine traffic lights: colour + icon + text */
 .lights { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .light { border: 1px solid var(--edge); border-left: 6px solid var(--ok); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: grid; gap: 4px; }
 .light.amber { border-left-color: var(--alert); }
@@ -521,7 +521,7 @@ body.mode-voice .voice-salir:active, body.mode-voice .voice-salir:hover { opacit
 .light-detail { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--edge); overflow-wrap: anywhere; }
 .light-detail[hidden] { display: none; }
 
-/* Vista «solo cámara»: la cara a pantalla, sin asistente. Tamaño 1-4 desde «agranda la cámara». */
+/* “Camera only” view: your face on screen, no assistant. Size 1-4 from “make the camera bigger”. */
 body.only-camera .bar, body.only-camera .view { display: none !important; }
 body.only-camera .panel-gestures:not(.panel-camera) { display: none !important; }
 body.only-camera .panel-camera { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; max-height: 96vh; }

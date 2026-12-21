@@ -1,16 +1,16 @@
-// Piezas 3D del taller a partir del catálogo del cerebro.
+// 3D workshop parts built from the brain's catalogue.
 //
-// El cuerpo lo dibuja modelos3d.js con detalle (conectores, chips, serigrafía).
-// Aquí se le añaden los pines: una esfera invisible algo más grande que el
-// agujero (fácil de acertar con el ratón) que se ilumina al pasar por encima.
-// Se podrán sustituir por modelos glTF con el mismo «tipo».
+// The body is drawn by models3d.js in detail (connectors, chips, silkscreen).
+// Here the pins are added: an invisible sphere slightly bigger than the
+// hole (easy to hit with the mouse) that lights up when you hover over it.
+// They could be replaced with glTF models with the same "kind".
 
 import * as THREE from "../../vendor/three.module.min.js";
 import { build } from "./models3d.js";
 
 const geoPin = new THREE.SphereGeometry(0.12, 14, 10);
 
-// Crea la pieza completa con sus pines (esferas que se pueden señalar).
+// Creates the complete part with its pins (spheres you can point at).
 export function createPart(model, id) {
   const group = new THREE.Group();
   group.name = id;
@@ -36,8 +36,8 @@ export function createPart(model, id) {
   return group;
 }
 
-// Encendido: la esfera se ve, en el color dado (cian al señalar, ámbar al tender
-// un cable, rojo si el pin tiene un error).
+// Lit: the sphere shows, in the given colour (cyan when pointing, amber while laying
+// a wire, red if the pin has an error).
 export function highlightPin(sphere, lit, color = 0xffffff) {
   sphere.material.color.setHex(color);
   sphere.material.emissive.setHex(lit ? color : 0x000000);

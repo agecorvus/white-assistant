@@ -1,8 +1,8 @@
-// Barra del taller: deshacer/rehacer ilimitado, vistas fijas (Iso, Arriba, Frente, Derecha), giro de 15°,
-// medir, inspector de la pieza elegida y barra de estado (piezas, consumo, avisos).
-// No toca la lógica del taller: lo observa. El historial guarda una foto de `taller.estado()` cada vez que cambia.
+// Workshop bar: unlimited undo/redo, fixed views (Iso, Up, Front, Right), 15° turns,
+// measuring, inspector for the selected part and status bar (parts, consumption, warnings).
+// It does not touch the workshop logic: it watches it. The history keeps a snapshot of `workshop.status()` on every change.
 
-const MM = 10;          // 1 unidad de la escena = 10 mm (la rejilla de 0,127 son los 1,27 mm de medio paso de pin)
+const MM = 10;          // 1 scene unit = 10 mm (the 0.127 grid is the 1.27 mm of half a pin pitch)
 const MAX_HISTORY = 500;
 
 function el(label, cls, text) {
@@ -22,7 +22,7 @@ export class BarWorkshop {
     this.restoring = false;
     this.measuring = false;
     this.pointMeasurement = null;
-    this.result = null;      // último análisis del simulador (para consumo y avisos)
+    this.result = null;      // latest simulator analysis (for consumption and warnings)
     this.lastSelection = undefined;
 
     this.buttons = {};
@@ -33,7 +33,7 @@ export class BarWorkshop {
     this._shortcuts();
     this._measurement();
     let t = 0;
-    workshop.e.eachFrame((ms) => {   // unas 4 veces por segundo basta
+    workshop.e.eachFrame((ms) => {   // about 4 times a second is enough
       if (ms - t < 250) return;
       t = ms;
       this._watch();
@@ -41,11 +41,11 @@ export class BarWorkshop {
     this.paintStatus();
   }
 
-  // ---------- historial ----------
+  // ---------- history ----------
 
   _watch() {
     const t = this.workshop;
-    if (t.grabbed) return;           // no se guarda a mitad de arrastre
+    if (t.grabbed) return;           // not saved halfway through a drag
     const now = JSON.stringify(t.status());
     if (!this.restoring && now !== this.current) {
       this.past.push(this.current);
@@ -73,14 +73,14 @@ export class BarWorkshop {
   }
 
   undo() {
-    if (!this.past.length) return this.workshop.toTrack("Nada que deshacer.");
+    if (!this.past.length) return this.workshop.toTrack("Nothing to undo.");
     this.future.push(this.current);
     this._ir(this.past.pop());
-    this.workshop.toTrack(`Deshecho (${this.past.length} pasos atrás disponibles).`);
+    this.workshop.toTrack(`Undone (${this.past.length} more steps back available).`);
   }
 
   redo() {
-    if (!this.future.length) return this.workshop.toTrack("Nada que rehacer.");
+    if (!this.future.length) return this.workshop.toTrack("Nothing to redo.");
     this.past.push(this.current);
     this._ir(this.future.pop());
     this.workshop.toTrack("Redone.");
@@ -89,11 +89,11 @@ export class BarWorkshop {
   _buttonsHistory() {
     this.buttons.undo.disabled = !this.past.length;
     this.buttons.redo.disabled = !this.future.length;
-    this.buttons.undo.title = `Deshacer (Ctrl+Z) · ${this.past.length} pasos`;
-    this.buttons.redo.title = `Rehacer (Ctrl+Y) · ${this.future.length} pasos`;
+    this.buttons.undo.title = `Undo (Ctrl+Z) · ${this.past.length} steps`;
+    this.buttons.redo.title = `Redo (Ctrl+Y) · ${this.future.length} steps`;
   }
 
-  // ---------- barra ----------
+  // ---------- bar ----------
 
   _buildBar(bar) {
     const group = (...bs) => {
@@ -110,24 +110,24 @@ export class BarWorkshop {
       return b;
     };
     const t = this.workshop;
-    group(button("undo", "↶ Deshacer", "Deshacer (Ctrl+Z)", () => this.undo()),
-      button("redo", "↷ Rehacer", "Rehacer (Ctrl+Y)", () => this.redo()));
+    group(button("undo", "↶ Undo", "Undo (Ctrl+Z)", () => this.undo()),
+      button("redo", "↷ Redo", "Redo (Ctrl+Y)", () => this.redo()));
     group(...[["iso", "Iso"], ["up", "Up"], ["front", "Front"], ["right", "Right"]].map(([v, n]) =>
-      button(v, n, `Vista ${n.toLowerCase()}`, () => t.e.view(v, t.selection || t.everything()))));
-    group(button("center", "⌖ Centrar", "Centrar la cámara (F)", () => t.e.center(t.selection || t.everything())),
-      button("more", "+", "ZoomIn", () => t.e.zoom(1.25)), button("less", "−", "ZoomOut", () => t.e.zoom(0.8)));
-    group(button("left", "⟲ 15°", "Girar la pieza 15° a la izquierda", () => this.rotate(-15)),
-      button("der", "⟳ 15°", "Girar la pieza 15° a la derecha", () => this.rotate(15)),
-      button("dup", "⧉ Duplicar", "Duplicar la pieza (Ctrl+D)", () => t.selection && t.duplicate(t.selection)),
-      button("erase", "🗑 Borrar", "Quitar la pieza (Supr)", () => t.selection && t.removePart(t.selection.name)));
-    group(button("measure", "📏 Medir", "Medir entre dos puntos de la mesa (clic, clic)", () => this.toggleMeasurement()),
-      button("photo", "📷 Captura", "Guardar una foto del taller", () => this.capture()));
+      button(v, n, `${n} view`, () => t.e.view(v, t.selection || t.everything()))));
+    group(button("center", "⌖ Centre", "Centre the camera (F)", () => t.e.center(t.selection || t.everything())),
+      button("more", "+", "Zoom in", () => t.e.zoom(1.25)), button("less", "−", "Zoom out", () => t.e.zoom(0.8)));
+    group(button("left", "⟲ 15°", "Turn the part 15° to the left", () => this.rotate(-15)),
+      button("clockwise", "⟳ 15°", "Turn the part 15° to the right", () => this.rotate(15)),
+      button("dup", "⧉ Duplicate", "Duplicate the part (Ctrl+D)", () => t.selection && t.duplicate(t.selection)),
+      button("erase", "🗑 Delete", "Remove the part (Del)", () => t.selection && t.removePart(t.selection.name)));
+    group(button("measure", "📏 Measure", "Measure between two points of the table (click, click)", () => this.toggleMeasurement()),
+      button("photo", "📷 Snapshot", "Save a picture of the workshop", () => this.capture()));
     this._buttonsHistory();
   }
 
   rotate(degrees) {
     const t = this.workshop;
-    if (!t.selection) return t.toTrack("Elige primero una pieza.");
+    if (!t.selection) return t.toTrack("Select a part first.");
     t.selection.rotateY((degrees * Math.PI) / 180);
     t.updateWires();
   }
@@ -140,7 +140,7 @@ export class BarWorkshop {
     a.click();
   }
 
-  // ---------- medir ----------
+  // ---------- measuring ----------
 
   toggleMeasurement(force) {
     this.measuring = force ?? !this.measuring;
@@ -148,7 +148,7 @@ export class BarWorkshop {
     this.workshop.canvas.style.cursor = this.measuring ? "crosshair" : "";
     this.pointMeasurement = null;
     if (!this.measuring) this._removeRule();
-    else this.workshop.toTrack("Medir: haz clic en un punto de la mesa y luego en otro. Esc termina.");
+    else this.workshop.toTrack("Measure: click a point on the table and then another. Esc ends.");
   }
 
   _measurement() {
@@ -206,7 +206,7 @@ export class BarWorkshop {
     this.workshop.e.scene.add(g);
     this.workshop.toTrack(`Distancia: ${text}`);
   }
-
+this.workshop.toTrack(`Distance: ${text}`);
   // ---------- inspector ----------
 
   _turnOf(g) { return Math.round(((g.rotation.y * 180) / Math.PI) % 360 * 10) / 10; }
@@ -214,7 +214,7 @@ export class BarWorkshop {
   _buildInspector() {
     const cont = this.inspectorThe;
     this.fields = {};
-    this.title = el("p", "inspector-title", "Elige una pieza para cambiarla.");
+    this.title = el("p", "inspector-title", "Select a part to change it.");
     cont.append(this.title);
     const row = (key, label, step, apply) => {
       const l = el("label", "field-inspector");
@@ -235,8 +235,8 @@ export class BarWorkshop {
     };
     row("x", "X (mm)", 1.27, (g, v) => { g.position.x = v / MM; });
     row("z", "Y (mm)", 1.27, (g, v) => { g.position.z = v / MM; });
-    row("turn", "Girar (°)", 15, (g, v) => { g.rotation.y = (v * Math.PI) / 180; });
-    row("scale", "Tamaño (×)", 0.1, (g, v) => { g.scale.setScalar(Math.min(20, Math.max(0.1, v))); });
+    row("turn", "Turn (°)", 15, (g, v) => { g.rotation.y = (v * Math.PI) / 180; });
+    row("scale", "Size (×)", 0.1, (g, v) => { g.scale.setScalar(Math.min(20, Math.max(0.1, v))); });
     this.infoPart = el("p", "dim");
     cont.append(this.infoPart);
     for (const c of Object.values(this.fields)) c.disabled = true;
@@ -246,7 +246,7 @@ export class BarWorkshop {
     const g = this.workshop.selection;
     for (const c of Object.values(this.fields)) c.disabled = !g;
     if (!g) {
-      this.title.textContent = "Elige una pieza para cambiarla.";
+      this.title.textContent = "Select a part to change it.";
       this.infoPart.textContent = "";
       for (const c of Object.values(this.fields)) c.value = "";
       return;
@@ -263,9 +263,9 @@ export class BarWorkshop {
       .filter(Boolean).join(" · ");
   }
 
-  // ---------- estado ----------
+  // ---------- status bar ----------
 
-  analysis(r) {   // lo llama el panel cuando el simulador responde
+  analysis(r) {   // called by the panel when the simulator answers
     this.result = r;
     this.paintStatus();
   }
@@ -278,18 +278,18 @@ export class BarWorkshop {
     let total = 0;
     for (const g of t.parts.values()) total += g.userData?.model?.price || 0;
     const portions = [
-      `Unidades mm`, `Piezas ${t.parts.size}`, `Cables ${t.wires.length}`,
-      t.selection ? `Elegida: ${t.selection.name}` : "Nada elegido",
+      `Units mm`, `Parts ${t.parts.size}`, `Wires ${t.wires.length}`,
+      t.selection ? `Selected: ${t.selection.name}` : "Nothing selected",
       ma ? `≈ ${Math.round(ma)} mA` : "",
       total ? `Total ≈ ${total.toFixed(2)} €` : "",
-      problems.length ? `⚠ ${problems.length} ${problems.length === 1 ? "problem" : "problems"}` : (r ? "✔ sin problemas" : ""),
-      this.pointMeasurement ? "Midiendo…" : "",
+      problems.length ? `⚠ ${problems.length} ${problems.length === 1 ? "problem" : "problems"}` : (r ? "✔ no problems" : ""),
+      this.pointMeasurement ? "Measuring…" : "",
     ].filter(Boolean);
     const text = portions.join("  ·  ");
     if (this.statusThe.textContent !== text) this.statusThe.textContent = text;
   }
 
-  // ---------- atajos ----------
+  // ---------- shortcuts ----------
 
   _shortcuts() {
     window.addEventListener("keydown", (ev) => {

@@ -1,11 +1,11 @@
-// Dibuja en el taller 3D la casa que diseña White (punto 25): una caja por elemento.
-// Aislado a propósito: si algo falla, no toca las piezas ni los cables del taller.
+// Draws in the 3D workshop the house White designs: one box per element.
+// Isolated on purpose: if something fails, it does not touch the workshop's parts or wires.
 import * as THREE from "../../vendor/three.module.min.js";
 
-const SCALE = 1;   // 1 metro = 1 unidad de la escena
+const SCALE = 1;   // 1 metre = 1 scene unit
 let current = null;
 
-// Pone la casa en la escena (sustituye a la anterior) y devuelve un texto corto.
+// Puts the house in the scene (replacing the previous one) and returns a short text.
 export function drawHome(workshop, data) {
   try {
     const home = data?.home;
@@ -21,7 +21,7 @@ export function drawHome(workshop, data) {
         transparent: el.kind === "window", opacity: el.kind === "window" ? 0.45 : 1,
       });
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(a * SCALE, h * SCALE, f * SCALE), material);
-      // Las cajas del cerebro vienen con la esquina en (x, y, z); Three.js las centra.
+      // The brain's boxes come with the corner at (x, y, z); Three.js centres them.
       mesh.position.set((x + a / 2) * SCALE, (y + h / 2) * SCALE, (z + f / 2) * SCALE);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -33,9 +33,9 @@ export function drawHome(workshop, data) {
     workshop.e.center(group, { inElevation: true });
     const sim = data.simulation?.status;
     const total = data.budget?.total;
-    return ` Dibujada en el taller${sim ? ` (${sim})` : ""}${total != null ? `, presupuesto ${total} €` : ""}.`;
+    return ` Drawn in the workshop${sim ? ` (${sim})` : ""}${total != null ? `, budget ${total} €` : ""}.`;
   } catch (e) {
-    console.warn("No pude dibujar la casa", e);
+    console.warn("Could not draw the house", e);
     return "";
   }
 }

@@ -1,14 +1,14 @@
-// Foto o plano → modelo 3D que se puede girar, mover y estirar en el taller (todo en el navegador).
+// Photo or floor plan → 3D model you can rotate, move and stretch in the workshop (all in the browser).
 //
-//  - "relieve": la luz de cada punto es su altura (fotos de ciudades, terreno, caras, objetos): una
-//    malla con los colores de la foto. Sirve también para mapas y fotos de coches vistas de lado/arriba.
-//  - "plano": planos de casas o pueblos (líneas oscuras sobre fondo claro): las líneas suben como
-//    paredes y el papel queda debajo con el dibujo.
-// La imagen no sale del navegador.
+//  - "relief": the brightness of each point is its height (photos of cities, terrain, faces, objects): a
+//    mesh with the colours of the photo. Also good for maps and photos of cars seen from the side or above.
+//  - "flat": floor plans of houses or villages (dark lines on a light background): the lines rise as
+//    walls and the paper stays underneath with the drawing.
+// The image does not leave the browser.
 
 import * as THREE from "../../vendor/three.module.min.js";
 
-const SIDE_CM = 14;  // lado mayor del modelo, en cm del taller
+const SIDE_CM = 14;  // longest side of the model, in workshop cm
 
 async function read(file, maxSide) {
   const bmp = await createImageBitmap(file);
@@ -22,7 +22,7 @@ async function read(file, maxSide) {
 
 const light = (d, i) => (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
 
-// Suaviza un campo de alturas (media 3×3, `veces` pasadas).
+// Smooths a height field (3×3 average, `times` passes).
 function smooth(alt, w, h, times) {
   let a = alt;
   for (let v = 0; v < times; v++) {
@@ -63,7 +63,7 @@ function relief({ w, h, data, canvas }) {
   geo.computeVertexNormals();
   const g = new THREE.Group();
   g.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, side: THREE.DoubleSide })));
-  // Peana: una losa fina bajo el relieve para que no flote.
+  // Base: a thin slab under the relief so it does not float.
   const slab = new THREE.Mesh(new THREE.BoxGeometry(w * k, 0.3, h * k), new THREE.MeshStandardMaterial({ color: 0x20262e, roughness: 0.9 }));
   slab.position.y = -0.15;
   g.add(slab);
@@ -71,7 +71,7 @@ function relief({ w, h, data, canvas }) {
 }
 
 function flat({ w, h, data, canvas }) {
-  // Umbral: la mitad entre el papel (claro) y la tinta (oscura).
+  // Threshold: halfway between the paper (light) and the ink (dark).
   let sum = 0;
   for (let i = 0; i < w * h; i++) sum += light(data, i * 4);
   const medium = sum / (w * h);
@@ -79,7 +79,7 @@ function flat({ w, h, data, canvas }) {
   const threshold = isLightBackground ? Math.min(0.45, medium * 0.6) : Math.max(0.55, 1 - (1 - medium) * 0.6);
   const ink = (x, y) => { const l = light(data, (y * w + x) * 4); return isLightBackground ? l < threshold : l > threshold; };
   const k = SIDE_CM / Math.max(w, h), height = SIDE_CM * 0.09;
-  // Tramos horizontales de tinta → una caja cada uno (rápido y sin huecos).
+  // Horizontal runs of ink → one box each (fast and with no gaps).
   const boxes = [];
   for (let y = 0; y < h; y++) {
     let x = 0;
@@ -110,7 +110,7 @@ function flat({ w, h, data, canvas }) {
   return g;
 }
 
-// Devuelve un grupo listo para el taller (cm, apoyado en y = 0, centrado).
+// Returns a group ready for the workshop (cm, resting on y = 0, centred).
 export async function modelSinceImage(file, mode = "relief") {
   const img = await read(file, mode === "flat" ? 360 : 200);
   const g = mode === "flat" ? flat(img) : relief(img);
