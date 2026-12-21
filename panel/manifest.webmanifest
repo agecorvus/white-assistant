@@ -1,7 +1,7 @@
 {
   "name": "White",
   "short_name": "White",
-  "lang": "es",
+  "lang": "en",
   "start_url": "/",
   "orientation": "portrait",
   "display": "standalone",

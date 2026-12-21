@@ -7,7 +7,7 @@
   notes it down to fix it.
 
 Limits on purpose: the container's code is the image's, so a change is not noticed until
-the rebuild (`sudo bash scripts/update_white.sh`, which runs the tests and rolls back if
+the rebuild (`sudo bash scripts/maintenance/update_white.sh`, which runs the tests and rolls back if
 something fails). White does not restart itself. Only what is under /source (brain, panel
 and agents) can be touched; never `.env`, keys or hidden files.
 """
@@ -157,7 +157,7 @@ def edit_source(ctx, params) -> Result:
                            ensure_ascii=False) + "\n")
     return Result(
         f"Done: {params['path']} changed ({params['reason']}). Previous copy saved. "
-        "It is not active yet: I must be rebuilt with scripts/update_white.sh (it runs the tests "
+        "It is not active yet: I must be rebuilt with scripts/maintenance/update_white.sh (it runs the tests "
         "and rolls back if they fail).",
         {"path": params["path"],
          "undo": recipe("restore_source", {"path": params["path"], "backup": str(backup)},

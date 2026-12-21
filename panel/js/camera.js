@@ -79,7 +79,7 @@ export function beginCamera({ $, workshop }) {
             else status.textContent = "Camera on. Nothing is recorded.";
           }
           image.close();
-        } else status.textContent = "Esperando imagen…";
+        } else status.textContent = "Waiting for the image…";
       } catch { status.textContent = "No connection to the camera."; }
       await new Promise((f) => setTimeout(f, Math.max(10, PERIOD_MS - (performance.now() - starts))));
     }

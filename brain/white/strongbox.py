@@ -13,7 +13,7 @@ How it is made:
 - The key (`STRONGBOX_KEY`, 32 bytes in base64) lives in the repository's `.env`,
   which should be on ANOTHER dataset or disk than the data. A copy of the data
   without the `.env` is no use for reading the strongbox.
-- Secrets only come in through `scripts/strongbox.sh` (hidden typing, through
+- Secrets only come in through `scripts/setup/strongbox.sh` (hidden typing, through
   standard input: no chat, no history, no `ps`). The chat and the API only show the
   NAMES, the user and what it is for; never the secret.
 - `use(name, purpose)` is the only way to take a secret out, and it is only for
@@ -22,7 +22,7 @@ How it is made:
 - The user's password manager is out of scope: only what the user decides to give
   White goes in here.
 
-Use from the shell (`scripts/strongbox.sh` calls it inside the container):
+Use from the shell (`scripts/setup/strongbox.sh` calls it inside the container):
 
     python -m white.strongbox list
     python -m white.strongbox save router --user admin --purpose "Read the router's devices"  < secret
@@ -54,7 +54,7 @@ NAME_VALID = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,39}$")
 MAX_SECRET = 4096
 
 HOW_SAVE = ("Passwords don't go through the chat. Save it on the server with: "
-                "sudo bash scripts/strongbox.sh save <name> (what you type is not shown).")
+                "sudo bash scripts/setup/strongbox.sh save <name> (what you type is not shown).")
 
 
 class ErrorStrongbox(RuntimeError):
@@ -71,7 +71,7 @@ def _read_key(text: str) -> bytes:
     except ValueError as exc:
         raise ErrorStrongbox("STRONGBOX_KEY is not valid base64.") from exc
     if len(key) != 32:
-        raise ErrorStrongbox("STRONGBOX_KEY must be 32 bytes long (create it with scripts/strongbox.sh init).")
+        raise ErrorStrongbox("STRONGBOX_KEY must be 32 bytes long (create it with scripts/setup/strongbox.sh init).")
     return key
 
 
@@ -124,7 +124,7 @@ class StrongboxStrong:
 
     def _aes(self):
         if not self._key_txt:
-            raise ErrorStrongbox("The strongbox has no key. On the server: sudo bash scripts/strongbox.sh init "
+            raise ErrorStrongbox("The strongbox has no key. On the server: sudo bash scripts/setup/strongbox.sh init "
                             "and restart White.")
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
         return AESGCM(_read_key(self._key_txt))
@@ -226,7 +226,7 @@ class StrongboxStrong:
         return e.get("user", ""), e["secret"]
 
 
-# ---------- command line (used by scripts/strongbox.sh) ----------
+# ---------- command line (used by scripts/setup/strongbox.sh) ----------
 
 def _since_environment():
     from .db import BaseData

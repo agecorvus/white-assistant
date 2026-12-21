@@ -98,7 +98,7 @@ def _info(rel: Path) -> dict | None:
         family = rest[1] if len(rest) > 2 else rest[0]
     format = rel.suffix.lower().lstrip(".")
     if library in ("PX4-drones", "Generated"):
-        scale, axis = "m", "y"   # GLB from scripts/convert_sdf.py: metres, Y up
+        scale, axis = "m", "y"   # GLB from scripts/library3d/convert_sdf.py: metres, Y up
     elif zone == "converted" and library != "NASA-3D-Resources":
         scale, axis = "m", "z"   # STEP converted with cascadio: metres, Z up
     elif library == "FreeCAD-library":

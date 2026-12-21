@@ -32,7 +32,7 @@ def check(j) -> list[dict]:
         steps.append(_step("AI (Claude)", "ok", f"Key set; AI in {cfg.ai_mode} mode (Haiku for simple things, Sonnet for hard ones, Opus if you ask for it)."))
     else:
         steps.append(_step("AI (Claude)", "missing", "No key: I only understand simple commands.",
-                           "On the server: sudo bash scripts/put_key.sh and restart White."))
+                           "On the server: sudo bash scripts/setup/put_key.sh and restart White."))
 
     if j.vault:
         steps.append(_step("Memory (Obsidian)", "ok", f"Vault connected; I only write in {cfg.folder_vault}."))
@@ -88,7 +88,7 @@ def check(j) -> list[dict]:
             steps.append(_step("Strongbox", "missing", str(exc), "Check STRONGBOX_KEY in .env (docs/security.md)."))
     else:
         steps.append(_step("Strongbox", "later", "No key: I don't store credentials (router, PC...).",
-                           "On the server: sudo bash scripts/strongbox.sh init and restart White."))
+                           "On the server: sudo bash scripts/setup/strongbox.sh init and restart White."))
 
     steps.append(_step("Turn on the PC (Wake-on-LAN)", "later", "Needs an always-on machine on the same network with an agent.",
                        "Install the agent on that machine."))

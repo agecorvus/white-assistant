@@ -126,7 +126,7 @@ export class Vision {
         try { this.detector = await ObjectDetector.createFromOptions(wasm, base("GPU")); }
         catch { this.detector = await ObjectDetector.createFromOptions(wasm, base("CPU")); }
       }
-      this.active = true; this.toStatus("active", "Mirando…");
+      this.active = true; this.toStatus("active", "Looking…");
       this._loop();
     } catch (e) {
       this.stop(); this.toStatus("error", e?.name === "NotAllowedError" ? "Camera permission denied." : "I could not start the vision.");
@@ -154,7 +154,7 @@ export class Vision {
       }));
       this.objects = this.follower.update(dets);
       this._paint(); this.toObjects(this.objects);
-      this.toStatus("active", this.objects.length ? describe(this.objects) : "No veo objetos.");
+      this.toStatus("active", this.objects.length ? describe(this.objects) : "I see no objects.");
     }
     this._raf = requestAnimationFrame(() => this._loop());
   }

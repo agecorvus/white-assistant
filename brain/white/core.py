@@ -416,7 +416,7 @@ class White:
         else:
             resp = Answer(
                 f"{self.cfg.treatment}, I can't understand that without AI. Something needs configuring: the Claude key "
-                '(sudo bash scripts/put_key.sh on the server) and restarting White. Meanwhile, say "help" '
+                '(sudo bash scripts/setup/put_key.sh on the server) and restarting White. Meanwhile, say "help" '
                 "to see the commands I understand without AI.",
                 "without_ai",
             )

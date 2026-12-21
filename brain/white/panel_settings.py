@@ -9,7 +9,7 @@ permissions of each tool, without having to edit files.
 - It is applied live, without restarting. The read-only service (8701) shares the
   database and picks it up on its next message (`refresh`).
 - Secrets (tokens, API keys) are NOT changed from here: they stay in `.env`, with
-  `scripts/put_key.sh`.
+  `scripts/setup/put_key.sh`.
 - **Tool permissions can only be tightened.** Disable a tool, demand confirmation
   or leave it to the administrator only. The built-in confirmation of the tools
   that have it cannot be removed (turning on, turning off, deleting...).

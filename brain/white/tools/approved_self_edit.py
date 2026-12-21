@@ -5,7 +5,7 @@ temporary copy (the Python compiles), saves the proposal with its summary and wa
 Only `approve_change` (with confirmation and the word "approved") applies it, reusing
 `edit_source`, which keeps a copy and is reversible. Security files (safety rules, action
 lists, spending limits, confirmations) demand a second explicit confirmation. It never
-deploys: rebuilding belongs to `scripts/update_white.sh`, only when the user asks. That
+deploys: rebuilding belongs to `scripts/maintenance/update_white.sh`, only when the user asks. That
 script runs the full tests; here only the syntax is checked.
 """
 
@@ -105,7 +105,7 @@ def approve_change(ctx, params) -> Result:
     if r.ok:
         prop["status"] = "applied"
         f.write_text(json.dumps(prop, ensure_ascii=False), encoding="utf-8")
-        # The server (scripts/update_if_requested.sh) reads this notice: tests, snapshot and
+        # The server (scripts/maintenance/update_if_requested.sh) reads this notice: tests, snapshot and
         # rollback.
         (ae._data(ctx) / "update.requested").write_text(prop["id"] + "\n", encoding="utf-8")
         r.text += " I left the update requested."

@@ -9,7 +9,7 @@
 import { token } from "./api.js";
 
 const KEY = "white.speakers";
-const CAPTION = { idle: "En espera", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
+const CAPTION = { idle: "Idle", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 
 // What is not read out loud: formatting marks, links, long paths and emojis.
 export function forReading(text) {

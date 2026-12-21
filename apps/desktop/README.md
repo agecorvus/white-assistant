@@ -12,7 +12,7 @@ White in a **small always-on-top square** with the orb. When the PC starts it gr
 2. Unzip it.
 3. **Windows 11:** double click `install.bat`. **Linux (Fedora, Debian/Ubuntu):** `bash install.sh`.
 4. The first time, set `url` (your server) and `name` in `desktop.ini`.
-5. It asks for the **token** once (the `API_TOKEN` of your server's `.env`). It is kept in the
+5. It asks for the **token** once (the `WHITE_TOKEN` of your server's `.env`). It is kept in the
    system's credential store (Windows Credential Manager / GNOME Keyring), never in a file.
 
 The installer adds Python if it is missing (winget, for your user only), creates its

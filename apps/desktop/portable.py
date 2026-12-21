@@ -58,7 +58,7 @@ def decrypt(strongbox: dict, password: str) -> str | None:
 def prepare_interactive() -> bool:
     """First time: asks for the token (shown) and the White password (twice, hidden)."""
     print("Portable White: first time on this stick.")
-    print("Paste White's token (the API_TOKEN of your .env) and press Enter:")
+    print("Paste White's token (the WHITE_TOKEN of your .env) and press Enter:")
     token = input("Token: ").strip()
     if len(token) < 16 or any(c.isspace() for c in token):
         print(f"That doesn't look like the token ({len(token)} characters). Nothing saved.")

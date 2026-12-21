@@ -7,7 +7,7 @@ white-cad:local: no network, read-only except the output folder, 1 GB and 90 s) 
   - converted/Generated/<id>.glb  (metres, Y up; the panel scales it)
   - <data>/cad/done/<id>.json     ({"ok": true|false, "message": "..."})
 
-Usage: sudo python3 scripts/cad_worker.py   (needs docker)
+Usage: sudo python3 scripts/library3d/cad_worker.py   (needs docker)
 Set WHITE_DATA and WHITE_MODELS3D if your folders are not under /srv/white.
 """
 import json

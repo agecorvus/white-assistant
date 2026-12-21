@@ -5,7 +5,7 @@
 - `remove_from_strongbox`: deletes an entry, with confirmation and admin level.
 
 Saving is not done here: secrets only enter through
-`scripts/strongbox.sh save <name>` on the server (hidden typing).
+`scripts/setup/strongbox.sh save <name>` on the server (hidden typing).
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ Unzip `White-USB.zip` onto the stick.
 
 1. Put your server's address in `data/desktop.ini` (it is created from the example).
 2. Open `White.bat`. It asks for:
-   - White's **token** (the `API_TOKEN` of your `.env`; you see it as you paste it);
+   - White's **token** (the `WHITE_TOKEN` of your `.env`; you see it as you paste it);
    - a **White password** (at least 10 characters, twice, hidden).
 3. The token is stored **encrypted** in `data/token.encrypted` with that password. If you lose the
    stick, it is useless without it. If you forget the password, delete that file and start over.

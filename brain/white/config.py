@@ -216,7 +216,7 @@ def load() -> Config:
     if len(token) < 32:
         raise ErrorConfig(
             "WHITE_TOKEN is missing or too short (minimum 32 characters). "
-            "Generate one with: python3 scripts/generate_token.py"
+            "Generate one with: python3 scripts/setup/generate_token.py"
         )
 
     limits = {
