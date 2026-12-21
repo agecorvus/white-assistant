@@ -1,43 +1,41 @@
-"""Pruebas de la app de escritorio sin pantalla ni micrófono (se ejecutan en el TrueNAS).
-
-    sudo docker run --rm --entrypoint sh -v "$PWD/apps/escritorio:/a:ro" white-pruebas:local \
-        -c "cd /tmp && cp -r /a/* . && python -m pytest -q -p no:cacheprovider"
-"""
+"""Tests of the desktop app, with no screen or microphone."""
 
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import monitors
-from white_desktop import App, read_config
+import winget
+from commands import command_local, filter_ear, greeting, program_to_install, program_to_uninstall
 from ear import MIN_PHRASE, SILENCE_END, Cutter
-from commands import filter_ear, command_local, greeting
 from proxy import Proxy
+from white_desktop import App, read_config
 
-TOKEN = "token-de-trial-123456789"
+TOKEN = "test-token-123456789"
 
 
-# ---------- órdenes y monitores ----------
+# ---------- orders and monitors ----------
 
 def test_filter_ear():
-    assert filter_ear("Oye White, abre el taller 3D", False) == "abre el taller 3d"
+    assert filter_ear("Hey White, open the 3D workshop", False) == "open the 3d workshop"
     assert filter_ear("White", False) == "white"
-    assert filter_ear("abre el taller", False) is None
-    assert filter_ear("bien, ¿y tú?", True) == "bien y tu"
-    assert filter_ear("Subtítulos realizados por la comunidad de Amara.org", True) is None
+    assert filter_ear("open the workshop", False) is None
+    assert filter_ear("fine, and you?", True) == "fine and you"
+    assert filter_ear("Subtitles by the Amara.org community", True) is None
 
 
 def test_command_local_and_greeting():
     apps = {"calculator": "cmd:calc.exe"}
-    assert command_local("amplíalo", apps) == {"action": "enlarge"}
-    assert command_local("llévalo al otro monitor", apps) == {"action": "move"}
-    assert command_local("ábreme la calculadora", apps)["window"]["app"] == "calculator"
-    assert command_local("cierra la puerta", apps) is None
-    assert command_local("qué tiempo hace", apps) is None
-    assert greeting("Sam", datetime(2026, 12, 6, 9)) == "Hola, soy White. Buenos días, Sam, ¿qué tal estás?"
+    assert command_local("enlarge it", apps) == {"action": "enlarge"}
+    assert command_local("move it to the other monitor", apps) == {"action": "move"}
+    assert command_local("open the calculator", apps)["window"]["app"] == "calculator"
+    assert command_local("close the door", apps) is None
+    assert command_local("what's the weather like", apps) is None
+    assert greeting("Sam", datetime(2026, 12, 6, 9)) == "Hello, I'm White. Good morning, Sam, how are you?"
 
 
 def test_monitors():
@@ -48,7 +46,7 @@ def test_monitors():
     assert monitors.monitor_of(2000, 10, two) == 1
 
 
-# ---------- oído (cortes por energía, sin micrófono) ----------
+# ---------- ear (cuts by energy, no microphone) ----------
 
 def test_cutter_phrase_and_noise():
     c = Cutter(threshold=0.01)
@@ -59,14 +57,14 @@ def test_cutter_phrase_and_noise():
     phrase = None
     for _ in range(SILENCE_END):
         phrase = c.meter(0.001, "s") or phrase
-    assert phrase and phrase.count("v") == MIN_PHRASE + 5 and phrase[0] == "s"  # con lo de antes
-    # Un golpe corto no es una frase.
+    assert phrase and phrase.count("v") == MIN_PHRASE + 5 and phrase[0] == "s"  # with what came before
+    # A short knock is not a phrase.
     c2 = Cutter(threshold=0.01)
     c2.meter(0.3, "v")
     assert all(c2.meter(0.0, "s") is None for _ in range(SILENCE_END))
 
 
-# ---------- proxy contra un cerebro falso ----------
+# ---------- proxy against a fake brain ----------
 
 class Brain(BaseHTTPRequestHandler):
     seen: list = []
@@ -91,10 +89,11 @@ class Brain(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         data = json.loads(self.rfile.read(n))
         Brain.seen.append((self.path, self.headers.get("Authorization"), data))
-        if data["text"].startswith("abre el taller"):
-            r = {"text": "Abro el taller 3D en el otro monitor.", "data": {"window": {"view": "workshop", "monitor": "free"}}}
+        if data["text"].startswith("open the workshop"):
+            r = {"text": "Opening the 3D workshop on the other monitor.",
+                 "data": {"window": {"view": "workshop", "monitor": "free"}}}
         else:
-            r = {"text": "Bien, gracias.", "data": {}}
+            r = {"text": "Fine, thanks.", "data": {}}
         self._resp(200, json.dumps(r).encode())
 
 
@@ -112,19 +111,19 @@ class WithoutRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def ask(url, headers=None, data=None):
-    pet = urllib.request.Request(url, data=data, headers=headers or {})
+    request = urllib.request.Request(url, data=data, headers=headers or {})
     opener = urllib.request.build_opener(WithoutRedirect)
     try:
-        with opener.open(pet, timeout=10) as r:
+        with opener.open(request, timeout=10) as r:
             return r.status, dict(r.headers.items()), r.read()
     except urllib.error.HTTPError as e:
         return e.code, dict(e.headers.items()), e.read()
 
 
 def enter(p):
-    status, cab, _ = ask(p.url_input("/?view=workshop"))
-    assert status == 302 and cab["Location"] == "/?view=workshop"
-    cookie = cab["Set-Cookie"]
+    status, headers, _ = ask(p.url_input("/?view=workshop"))
+    assert status == 302 and headers["Location"] == "/?view=workshop"
+    cookie = headers["Set-Cookie"]
     assert "HttpOnly" in cookie and "SameSite=Strict" in cookie
     return cookie.split(";")[0]
 
@@ -133,42 +132,43 @@ def test_proxy_adds_the_token_without_showing_it():
     p, brain = mount()
     try:
         base = f"http://{p.host}"
-        assert ask(base + "/api/status")[0] == 403                         # sin sesión
+        assert ask(base + "/api/status")[0] == 403                         # no session
         cookie = enter(p)
         assert ask(base + "/_app/enter?key=bad")[0] == 403
-        status, _, body = ask(base + "/api/status", {"Cookie": cookie, "Authorization": "Bearer relleno"})
+        status, _, body = ask(base + "/api/status", {"Cookie": cookie, "Authorization": "Bearer placeholder"})
         assert status == 200 and json.loads(body) == {"ok": True}
-        path, auth, cookie = Brain.seen[-1]
-        assert auth == f"Bearer {TOKEN}" and cookie is None                  # el real; la cookie no sale
-        # El índice lleva el script de la app; el token no aparece en nada de lo que ve la página.
-        status, _, html = ask(base + "/", {"Cookie": cookie})
-        assert b'<script src="/_app/escritorio.js"></script></head>' in html and TOKEN.encode() not in html
+        _, auth, sent_cookie = Brain.seen[-1]
+        assert auth == f"Bearer {TOKEN}" and sent_cookie is None             # the real one; no cookie leaves
+        # The index carries the app's script; the token appears in nothing the page sees.
+        _, _, html = ask(base + "/", {"Cookie": cookie})
+        assert b'<script src="/_app/desktop.js"></script></head>' in html and TOKEN.encode() not in html
         status, _, js = ask(base + "/_app/desktop.js", {"Cookie": cookie})
         assert status == 200 and TOKEN.encode() not in js
-        # Otra web que intente usarlo (DNS rebinding): Host distinto → fuera.
+        # Another website trying to use it (DNS rebinding): different Host -> out.
         assert ask(base + "/api/status", {"Cookie": cookie, "Host": "wrong.example:80"})[0] == 403
-        # Redirección solo a rutas propias.
-        status, cab, _ = ask(f"http://{p.host}/_app/enter?key={p.key}&ir=//wrong.example")
-        assert cab["Location"] == "/"
+        # Redirects only to our own paths.
+        for bad in ("//wrong.example", "/%5Cwrong.example", "https://wrong.example"):
+            _, headers, _ = ask(f"{base}/_app/enter?key={p.key}&to={bad}")
+            assert headers["Location"] == "/", bad
     finally:
         p.stop()
         brain.shutdown()
 
 
-# ---------- la app: órdenes de punta a punta (sin ventanas) ----------
-
-class WindowFake:
-    def __init__(self):
-        self.fact = []
-        self.events = type("E", (), {"closed": Event(), "shown": Event()})()
-
-    def __getattr__(self, n):
-        return lambda *a: self.fact.append(n)
-
+# ---------- the app: orders end to end (no real windows) ----------
 
 class Event:
     def __iadd__(self, f):
         return self
+
+
+class WindowFake:
+    def __init__(self):
+        self.done = []
+        self.events = type("E", (), {"closed": Event(), "shown": Event()})()
+
+    def __getattr__(self, n):
+        return lambda *a: self.done.append(n)
 
 
 class WebviewFake:
@@ -185,24 +185,23 @@ class WebviewFake:
 
 
 def test_opens_the_workshop_on_the_other_monitor(tmp_path):
-    cfg = read_config(tmp_path / "no-exists.ini")
+    cfg = read_config(tmp_path / "missing.ini")
     p, brain = mount()
     wv = WebviewFake()
     app = App(cfg, p, wv)
     p.app = app
     try:
         app.create_mini()
-        r = app.process("Oye White, abre el taller 3D", voice=True)
-        assert r["text"].startswith("Abro el taller")
-        title, url, k = wv.created[-1]
-        assert k["x"] >= 1920 and "view%3Dtaller" in url and TOKEN not in url   # monitor libre
-        # Otra vez: no abre una segunda ventana.
-        app.process("White abre el taller", voice=True)
-        assert len(wv.created) == 2
-        assert app.process("amplíalo")["text"] == "Fact."
-        assert app.process("llévalo al otro monitor")["text"] == "Al otro monitor."
-        assert app.process("esto no va contigo", voice=True)["ignorado"]
-        assert app.process("ábreme la aplicación de fortnite")["text"] == "Bien, gracias."  # no está en el ini: al cerebro
+        r = app.process("Hey White, open the workshop", voice=True)
+        assert r["text"].startswith("Opening the 3D workshop")
+        _, url, k = wv.created[-1]
+        assert k["x"] >= 1920 and "view%3Dworkshop" in url and TOKEN not in url   # free monitor
+        app.process("White open the workshop", voice=True)
+        assert len(wv.created) == 2                                              # no second window
+        assert app.process("enlarge it")["text"] == "Done."
+        assert app.process("move it to the other monitor")["text"] == "On the other monitor."
+        assert app.process("this is not for you", voice=True)["ignored"]
+        assert app.process("open the fortnite application")["text"] == "Fine, thanks."  # not in the ini: brain
     finally:
         p.stop()
         brain.shutdown()
@@ -210,25 +209,33 @@ def test_opens_the_workshop_on_the_other_monitor(tmp_path):
 
 def test_config_by_default_and_apps(tmp_path):
     ini = tmp_path / "e.ini"
-    ini.write_text("[white]\nnombre = Sam\nmonitor_taller = 2\noido = no\n[apps]\nCalculadora = cmd:calc.exe\n", encoding="utf-8")
+    ini.write_text("[white]\nname = Sam\nmonitor_workshop = 2\near = no\nlanguage = en-GB\n"
+                   "[apps]\nCalculator = cmd:calc.exe\n", encoding="utf-8")
     cfg = read_config(ini)
-    assert cfg["name"] == "Sam" and cfg["monitor"] == 1 and cfg["ear"] is False
-    assert cfg["apps"] == {"Calculator": "cmd:calc.exe"} and cfg["url"].startswith("http://192.168.1.10")
+    assert cfg["name"] == "Sam" and cfg["monitor"] == 1 and cfg["ear"] is False and cfg["language"] == "en-GB"
+    assert cfg["apps"] == {"Calculator": "cmd:calc.exe"} and cfg["spoken_yes"] is False
     app = App(cfg, None, None)
-    assert "No conozco" in app.launch({"app": "photoshop"})["text"]
+    assert "I don't know" in app.launch({"app": "photoshop"})["text"]
 
 
-# ---------- dos talleres ----------
+def test_example_ini_is_read_by_the_code():
+    from pathlib import Path
+    cfg = read_config(Path(__file__).resolve().parent / "desktop.ini.example")
+    assert cfg["name"] == "Sam" and cfg["update"] and cfg["greet"] and cfg["ear"]
+    assert not cfg["audio_local"] and not cfg["spoken_yes"] and cfg["microphone"] is None
+    assert cfg["model"] == "small" and "calculator" in cfg["apps"]
+
+
+# ---------- two workshops ----------
 
 def test_commands_of_two_workshops():
-    assert command_local("ábreme 2 talleres, uno en el monitor izquierdo y otro en el derecho", {}) == {"action": "two_workshops"}
-    assert command_local("abre dos talleres", {}) == {"action": "two_workshops"}
-    assert command_local("abre el taller en el monitor de la izquierda", {})["window"]["side"] == "left"
-    assert command_local("ponme un taller a la derecha", {})["window"]["side"] == "der"
-    assert command_local("pásala al otro taller", {}) == {"action": "pass_on"}
-    assert command_local("pasa esta pieza al taller de la derecha", {}) == {"action": "pass_on"}
-    assert command_local("junta los talleres", {}) == {"action": "merge"}
-    assert command_local("llévalo al otro monitor", {}) == {"action": "move"}
+    two = {"action": "two_workshops"}
+    assert command_local("open two workshops", {}) == two
+    assert command_local("open the workshop on the left monitor", {})["window"]["side"] == "left"
+    assert command_local("open a workshop on the right", {})["window"]["side"] == "right"
+    assert command_local("pass it to the other workshop", {}) == {"action": "pass_on"}
+    assert command_local("merge the workshops", {}) == {"action": "merge"}
+    assert command_local("move it to the other monitor", {}) == {"action": "move"}
 
 
 def test_sides_and_half():
@@ -236,57 +243,55 @@ def test_sides_and_half():
     assert monitors.sides(two) == (1, 0)
     one = [monitors.screen()]
     assert monitors.sides(one) == (0, 0)
-    assert monitors.half(one[0], "der")[:3] == (960, 0, 960)
+    assert monitors.half(one[0], "right")[:3] == (960, 0, 960)
 
 
 def test_two_workshops_share_parts(tmp_path):
-    cfg = read_config(tmp_path / "no-exists.ini")
+    cfg = read_config(tmp_path / "missing.ini")
     p, brain = mount()
     wv = WebviewFake()
     app = App(cfg, p, wv)
     p.app = app
     try:
         app.create_mini()
-        assert app.process("pásala al otro taller")["ok"] is False      # aún no hay dos
-        r = app.process("White, ábreme dos talleres, uno en cada monitor", voice=True)
-        assert "uno en cada monitor" in r["text"]
-        left, der = wv.created[-2], wv.created[-1]
-        assert left[2]["x"] < 1920 <= der[2]["x"]
-        assert "window%3Dtaller-left" in left[1] and "window%3Dtaller-der" in der[1]
-        # El usuario toca el taller derecho y pide pasar la pieza: se le pide al derecho que la mande.
+        assert app.process("pass it to the other workshop")["ok"] is False      # there aren't two yet
+        r = app.process("White, open two workshops", voice=True)
+        assert "one on each monitor" in r["text"]
+        left, right = wv.created[-2], wv.created[-1]
+        assert left[2]["x"] < 1920 <= right[2]["x"]
+        assert "window%3Dworkshop-left" in left[1] and "window%3Dworkshop-right" in right[1]
+        # You touch the right workshop and ask to pass the part: the right one is told to send it.
         cookie = enter(p)
         base = f"http://{p.host}"
-        cab = {"Cookie": cookie, "Content-Type": "application/json"}
-        ask(base + "/_app/spotlight", cab, json.dumps({"window": "workshop-der"}).encode())
-        assert app.process("pásala al otro taller")["text"] == "Al taller izquierdo."
-        _, _, d = ask(base + "/_app/mailbox?window=workshop-der&wait=1", cab)
-        assert json.loads(d)["events"] == [{"kind": "send", "a": "workshop-left", "everything": False}]
-        # El derecho manda la pieza; le llega al izquierdo.
+        headers = {"Cookie": cookie, "Content-Type": "application/json"}
+        ask(base + "/_app/spotlight", headers, json.dumps({"window": "workshop-right"}).encode())
+        assert app.process("pass it to the other workshop")["ok"]
+        _, _, d = ask(base + "/_app/mailbox?window=workshop-right&wait=1", headers)
+        assert json.loads(d)["events"] == [{"kind": "send", "to": "workshop-left", "everything": False}]
+        # The right one sends the part; it reaches the left one.
         part = [{"kind": "arduino_uno", "turn": 1.57, "scale": 1}]
-        _, _, d = ask(base + "/_app/pass_on", cab, json.dumps({"a": "workshop-left", "de": "workshop-der", "parts": part}).encode())
+        body = json.dumps({"to": "workshop-left", "from": "workshop-right", "parts": part}).encode()
+        _, _, d = ask(base + "/_app/pass_on", headers, body)
         assert json.loads(d)["ok"]
-        _, _, d = ask(base + "/_app/mailbox?window=workshop-left&wait=1", cab)
+        _, _, d = ask(base + "/_app/mailbox?window=workshop-left&wait=1", headers)
         assert json.loads(d)["events"][0]["parts"] == part
-        # Juntar: todo va al taller en uso (el derecho), así que se le pide al izquierdo.
-        assert app.process("junta los talleres")["text"] == "Junto todo en el taller derecho."
-        _, _, d = ask(base + "/_app/mailbox?window=workshop-left&wait=1", cab)
-        assert json.loads(d)["events"][0] == {"kind": "send", "a": "workshop-der", "everything": True}
-        # Sin sesión no se puede dejar nada en los buzones.
+        # Merge: everything goes to the workshop in use (the right one), so the left one is told.
+        assert app.process("merge the workshops")["ok"]
+        _, _, d = ask(base + "/_app/mailbox?window=workshop-left&wait=1", headers)
+        assert json.loads(d)["events"][0] == {"kind": "send", "to": "workshop-right", "everything": True}
+        # Without a session nothing can be left in the mailboxes.
         assert ask(base + "/_app/pass_on", {"Content-Type": "application/json"}, b"{}")[0] == 403
     finally:
         p.stop()
         brain.shutdown()
 
 
-# ---------- instalar programas en el PC (winget) ----------
+# ---------- installing programs on the PC (winget) ----------
 
 def test_program_to_install_and_winget_table():
-    from commands import program_a_install
-    import winget
-    assert program_a_install("instálame VLC en el PC") == "vlc"
-    assert program_a_install("instala el programa 7zip") == "7zip"
-    assert program_a_install("instálale htop al pihole") is None
-    assert program_a_install("instala la app jellyfin en el truenas") is None
+    assert program_to_install("install VLC on my PC") == "vlc"
+    assert program_to_install("install htop on the server") is None
+    assert program_to_uninstall("uninstall VLC from my PC") == "vlc"
     table = ("Name                Id                   Version  Match       Source\r\n"
              "------------------------------------------------------------------\r\n"
              "VLC media player    VideoLAN.VLC         3.0.21   Moniker: vlc winget\r\n"
@@ -294,8 +299,7 @@ def test_program_to_install_and_winget_table():
     assert winget.read_table(table)[0] == {"name": "VLC media player", "id": "VideoLAN.VLC", "version": "3.0.21"}
 
 
-def test_installing_on_the_pc_asks_for_a_written_yes(tmp_path, monkeypatch):
-    import winget
+def test_installing_on_the_pc_asks_for_a_typed_yes(tmp_path, monkeypatch):
     installed = []
     monkeypatch.setattr(winget, "available", lambda: True)
     monkeypatch.setattr(winget, "search", lambda n: [{"name": "VLC media player", "id": "VideoLAN.VLC", "version": "3.0.21"}])
@@ -303,12 +307,11 @@ def test_installing_on_the_pc_asks_for_a_written_yes(tmp_path, monkeypatch):
     p, brain = mount()
     app = App(read_config(tmp_path / "no.ini"), p, None)
     try:
-        r = app.process("White, instálame VLC en el PC", voice=True)
-        assert "VideoLAN.VLC" in r["text"] and "Escribe «sí»" in r["text"]
-        import time
-        app.end_speaks = time.time()                     # White acaba de hablar: conversación abierta
-        assert "writes" in app.process("sí", voice=True)["text"] and not installed   # de voz, no
-        assert app.process("sí")["text"].startswith("Instalando VLC")
+        r = app.process("White, install VLC on my PC", voice=True)
+        assert "VideoLAN.VLC" in r["text"] and 'Type "yes"' in r["text"]
+        app.end_speaks = time.time()                     # White has just spoken: conversation open
+        assert "type" in app.process("yes", voice=True)["text"] and not installed   # not by voice
+        assert app.process("yes")["text"].startswith("Installing VLC")
         for _ in range(50):
             if installed:
                 break
@@ -319,7 +322,65 @@ def test_installing_on_the_pc_asks_for_a_written_yes(tmp_path, monkeypatch):
         brain.shutdown()
 
 
-# ---------- White portátil (USB) ----------
+# ---------- commands ----------
+
+class FakeProxy:
+    def __init__(self):
+        self.alerts = []
+
+    def notify(self, d):
+        self.alerts.append(d)
+
+    def message(self, *a, **k):
+        return {"text": "brain"}
+
+
+def test_running_on_the_pc_asks_for_a_typed_yes(tmp_path):
+    proxy = FakeProxy()
+    app = App(read_config(tmp_path / "no.ini"), proxy, None)
+    r = app.process("run echo hello")
+    assert "echo hello" in r["text"] and app.pending_run == "echo hello"
+    assert "type" in app.process("yes", ear=True)["text"] and app.pending_run   # spoken is not enough
+    assert app.process("yes")["text"].startswith("Running")
+    for _ in range(50):
+        if proxy.alerts:
+            break
+        time.sleep(0.1)
+    assert proxy.alerts and "Done" in proxy.alerts[0]["text"] and app.pending_run is None
+    app.process("run ls")
+    assert "won't run" in app.process("no")["text"]
+
+
+def test_spoken_yes_is_opt_in(tmp_path):
+    ini = tmp_path / "e.ini"
+    ini.write_text("[white]\nspoken_yes = yes\n", encoding="utf-8")
+    app = App(read_config(ini), FakeProxy(), None)
+    app.process("run echo hi")
+    assert app.process("yes", ear=True)["text"].startswith("Running")
+
+
+def test_commands_of_tab_and_window():
+    for f, a in [("close this tab", "close"), ("minimize this tab", "shrink"), ("hide the window", "shrink"),
+                 ("minimize the workshop", "shrink"), ("maximize this window", "enlarge")]:
+        assert command_local(f, {}) == {"action": a}, f
+
+
+# ---------- local audio is off unless asked for ----------
+
+def test_audio_local_off_by_default(tmp_path):
+    cfg = read_config(tmp_path / "missing.ini")
+    assert cfg["audio_local"] is False
+    app = App(cfg, None, None)
+    assert app.status()["audio_local"] is False
+    app.say("hello")          # must not touch the speakers
+    app.start_up_ear()
+    assert "Local audio is off" in app.alert_ear
+    ini = tmp_path / "e.ini"
+    ini.write_text("[white]\naudio_local = yes\n", encoding="utf-8")
+    assert read_config(ini)["audio_local"] is True
+
+
+# ---------- portable White (USB) ----------
 
 def test_token_encrypted_with_the_password(tmp_path, monkeypatch):
     import pytest
@@ -332,50 +393,3 @@ def test_token_encrypted_with_the_password(tmp_path, monkeypatch):
     monkeypatch.setenv("WHITE_USB", str(tmp_path))
     import white_desktop
     assert white_desktop.folder_config() == tmp_path / "data"
-
-
-def test_uninstall_program_of_pc():
-    from commands import program_a_uninstall
-    assert program_a_uninstall("desinstala VLC del PC") == "vlc"
-    assert program_a_uninstall("elimina la app Spotify") == "spotify"
-    assert program_a_uninstall("desinstala vlc en el pihole") is None
-
-
-def test_running_on_the_pc_asks_for_a_written_yes(tmp_path):
-    cfg = {"apps": {}, "name": "Sam", "greet": False}
-    alerts = []
-    class P:
-        def notify(self, d): alerts.append(d)
-        def message(self, *a, **k): return {"text": "brain"}
-    app = App(cfg, P(), None)
-    r = app.process("ejecuta echo hola")
-    assert "echo hola" in r["text"] and app.by_run == "echo hola"
-    assert "Running" in app.process("sí", voice=False, ear=True)["text"]   # también vale dicho
-    import time
-    for _ in range(50):
-        if alerts: break
-        time.sleep(0.1)
-    assert alerts and "Fact" in alerts[0]["text"] and app.by_run is None
-    assert "no ejecuto" in (app.process("ejecuta ls") and app.process("no"))["text"].lower()
-
-
-def test_commands_of_tab_and_window():
-    from commands import command_local
-    for f, a in [("cierra esta pestaña", "close"), ("minimiza esta pestaña", "shrink"), ("oculta la ventana", "shrink"),
-                 ("minimiza el taller", "shrink"), ("maximiza esta ventana", "enlarge")]:
-        assert command_local(f, {}) == {"action": a}, f
-
-
-# ---------- Punto 16: la voz va solo por el TrueNAS ----------
-
-def test_audio_local_off_state_by_default(tmp_path):
-    cfg = read_config(tmp_path / "no-exists.ini")
-    assert cfg["audio_local"] is False
-    app = App(cfg, None, None)
-    assert app.status()["audio_local"] is False
-    app.say("hello")          # no debe tocar altavoces (no falla ni suena)
-    app.start_up_ear()
-    assert "Audio local desactivado" in app.alert_ear
-    ini = tmp_path / "e.ini"
-    ini.write_text("[white]\naudio_local = si\n", encoding="utf-8")
-    assert read_config(ini)["audio_local"] is True

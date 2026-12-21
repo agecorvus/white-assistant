@@ -79,7 +79,7 @@ class Telegram:
         if chat != self.chat:
             log.warning("Message from an unauthorised chat: ignored")
             # Who tried it is noted (chat id), never the other person's text.
-            self._note("access_denied", chat or "unknown", {"reason": "unauthorised chat"}, "ignorado", ok=False)
+            self._note("access_denied", chat or "unknown", {"reason": "unauthorised chat"}, "ignored", ok=False)
             return
         if text.startswith("/start"):
             text = "hello"

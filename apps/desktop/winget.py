@@ -1,10 +1,10 @@
-"""Programas del PC con Windows: buscar e instalar con winget (el de Microsoft).
+"""Programs on the Windows PC: search and install with winget (Microsoft's).
 
-White nunca instala nada sin que el usuario lo confirme ESCRIBIENDO «sí» en la ventanita
-(la voz no vale: cualquiera en la habitación podría decirlo). Primero busca y dice qué
-encontró (nombre, id y versión); se instala exactamente ese id (`--exact`).
+White never installs anything unless you confirm it by TYPING "yes" in the small window (voice
+doesn't count: anyone in the room could say it). It searches first and tells you what it found
+(name, id and version); exactly that id is installed (`--exact`).
 
-`leer_tabla` es pura para probarla sin Windows.
+`read_table` is pure so that it can be tested without Windows.
 """
 
 from __future__ import annotations
@@ -22,13 +22,13 @@ def available() -> bool:
 
 
 def read_table(text: str) -> list[dict]:
-    """Convierte la tabla de `winget search` en [{nombre, id, version}] (columnas por posición)."""
-    # winget pinta una barra de progreso con \r antes de la tabla: se queda lo último de cada línea.
+    """Turns the `winget search` table into [{name, id, version}] (columns by position)."""
+    # winget draws a progress bar with \r before the table: keep the end of each line.
     lines = [l.split("\r")[-1].rstrip() for l in text.replace("\r\n", "\n").split("\n")]
     for i, l in enumerate(lines):
         if set(l.strip()) == {"-"} and i > 0:
-            cab = lines[i - 1]
-            cols = [m.start() for m in re.finditer(r"\S+", cab)]
+            header = lines[i - 1]
+            cols = [m.start() for m in re.finditer(r"\S+", header)]
             if len(cols) < 3:
                 return []
             res = []
@@ -51,7 +51,7 @@ def search(name: str) -> list[dict]:
 
 def install(id_: str) -> tuple[bool, str]:
     if not _ID.match(id_):
-        return False, "id no válido"
+        return False, "invalid id"
     r = subprocess.run(["winget", "install", "--id", id_, "--exact", "--silent", "--accept-package-agreements",
                         "--accept-source-agreements", "--disable-interactivity"],
                        capture_output=True, text=True, timeout=1800, encoding="utf-8", errors="replace")
@@ -60,7 +60,7 @@ def install(id_: str) -> tuple[bool, str]:
 
 
 def search_installed(name: str) -> list[dict]:
-    """Programas ya instalados cuyo nombre contiene `nombre` (winget list)."""
+    """Installed programs whose name contains `name` (winget list)."""
     r = subprocess.run(["winget", "list", "--name", name, "--accept-source-agreements",
                         "--disable-interactivity"], capture_output=True, text=True, timeout=90,
                        encoding="utf-8", errors="replace")
@@ -69,7 +69,7 @@ def search_installed(name: str) -> list[dict]:
 
 def uninstall(id_: str) -> tuple[bool, str]:
     if not _ID.match(id_):
-        return False, "id no válido"
+        return False, "invalid id"
     r = subprocess.run(["winget", "uninstall", "--id", id_, "--exact", "--silent",
                         "--accept-source-agreements", "--disable-interactivity"],
                        capture_output=True, text=True, timeout=1800, encoding="utf-8", errors="replace")

@@ -1,20 +1,20 @@
-# Instala White en el escritorio (Windows 11), para el usuario actual (sin administrador).
-#  1. Python 3.12 si no está (winget, solo para este usuario).
-#  2. Copia la app a %LOCALAPPDATA%\White\app y crea su entorno (venv) con las dependencias.
-#  3. Crea %APPDATA%\White\desktop.ini (si no existe) y guarda el token en el
-#     Administrador de credenciales de Windows (no en un fichero).
-#  4. Acceso directo en Inicio y en el arranque de sesión (pythonw: sin ventana negra).
-# Se puede repetir para actualizar: conserva el ini y el token.
+# Installs White on the desktop (Windows 11), for the current user (no administrator needed).
+#  1. Python 3.12 if missing (winget, for this user only).
+#  2. Copies the app to %LOCALAPPDATA%\White\app and creates its venv with the dependencies.
+#  3. Creates %APPDATA%\White\desktop.ini (if missing) and keeps the token in the Windows
+#     Credential Manager (not in a file).
+#  4. Shortcut in the Start menu and at sign-in (pythonw: no black window).
+# Run it again to update: it keeps the ini file and the token.
 $ErrorActionPreference = "Stop"
-$origen = $PSScriptRoot
+$source = $PSScriptRoot
 $base = Join-Path $env:LOCALAPPDATA "White"
 $app = Join-Path $base "app"
 $venv = Join-Path $base "venv"
 $conf = Join-Path $env:APPDATA "White"
 
-function Paso($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
+function Step($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
 
-Paso "Python"
+Step "Python"
 $py = $null
 foreach ($c in @("py -3.12", "py -3", "python")) {
   try {
@@ -23,43 +23,47 @@ foreach ($c in @("py -3.12", "py -3", "python")) {
   } catch {}
 }
 if (-not $py) {
-  Write-Host "No hay Python 3.10+. Lo instalo con winget (solo para tu usuario)…"
+  Write-Host "Python 3.10+ not found. Installing it with winget (for your user only)..."
   winget install -e --id Python.Python.3.12 --scope user --accept-package-agreements --accept-source-agreements
   $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + $env:Path
   $py = "py -3.12"
 }
-Write-Host "Uso: $py"
+Write-Host "Using: $py"
 
-Paso "Copiar la app"
+Step "Copy the app"
 New-Item -ItemType Directory -Force -Path $app, $conf | Out-Null
-Copy-Item -Force (Join-Path $origen "*.py") $app
-Copy-Item -Force -Recurse (Join-Path $origen "web") $app
-Copy-Item -Force (Join-Path $origen "requirements.txt") $app
+Copy-Item -Force (Join-Path $source "*.py") $app
+Copy-Item -Force -Recurse (Join-Path $source "web") $app
+Copy-Item -Force (Join-Path $source "requirements.txt") $app
 
-Paso "Entorno y dependencias (la primera vez tarda unos minutos)"
+Step "Environment and dependencies (the first time takes a few minutes)"
 if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { & cmd /c "$py -m venv `"$venv`"" }
 $vpy = Join-Path $venv "Scripts\python.exe"
 & $vpy -m pip install --upgrade pip --quiet
 & $vpy -m pip install -r (Join-Path $app "requirements.txt") --quiet
 if ($LASTEXITCODE -ne 0) {
-  Write-Host "Falló algo del oído; instalo lo mínimo (se podrá escribir a White)." -ForegroundColor Yellow
+  Write-Host "The ear failed to install; installing the minimum (you will be able to type to White)." -ForegroundColor Yellow
   & $vpy -m pip install pywebview keyring --quiet
 }
 
-Paso "Configuración"
+Step "Settings"
 $ini = Join-Path $conf "desktop.ini"
-if (-not (Test-Path $ini)) { Copy-Item (Join-Path $origen "desktop.ini.example") $ini; Write-Host "Creado $ini" }
-else { Write-Host "Ya existía $ini (no lo toco)" }
+if (-not (Test-Path $ini)) {
+  Copy-Item (Join-Path $source "desktop.ini.example") $ini
+  Write-Host "Created $ini. Set the address of your server (url) and your name in it."
+  notepad $ini | Out-Null
+}
+else { Write-Host "$ini already exists (left as it is)" }
 
-Paso "Token de White"
-& $vpy -c "import sys; sys.path.insert(0, r'$app'); import credencial; sys.exit(0 if credencial.leer() else 1)"
-if ($LASTEXITCODE -ne 0) { & $vpy (Join-Path $app "white_desktop.py") --guardar-token }
-else { Write-Host "Ya estaba guardado." }
+Step "White's token"
+& $vpy -c "import sys; sys.path.insert(0, r'$app'); import credential; sys.exit(0 if credential.read() else 1)"
+if ($LASTEXITCODE -ne 0) { & $vpy (Join-Path $app "white_desktop.py") --save-token }
+else { Write-Host "Already saved." }
 
-Paso "Comprobar"
-& $vpy (Join-Path $app "white_desktop.py") --probar
+Step "Check"
+& $vpy (Join-Path $app "white_desktop.py") --try-out
 
-Paso "Accesos directos (Inicio y arranque de sesión)"
+Step "Shortcuts (Start menu and sign-in)"
 $pyw = Join-Path $venv "Scripts\pythonw.exe"
 $sh = New-Object -ComObject WScript.Shell
 foreach ($dir in @([Environment]::GetFolderPath("Startup"), [Environment]::GetFolderPath("Programs"))) {
@@ -67,12 +71,12 @@ foreach ($dir in @([Environment]::GetFolderPath("Startup"), [Environment]::GetFo
   $l.TargetPath = $pyw
   $l.Arguments = "`"$(Join-Path $app 'white_desktop.py')`""
   $l.WorkingDirectory = $app
-  $l.Description = "White en el escritorio"
+  $l.Description = "White on the desktop"
   $l.Save()
 }
 
-Paso "Arrancar"
+Step "Start"
 Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $pyw } | Stop-Process -Force
 Start-Process $pyw -ArgumentList "`"$(Join-Path $app 'white_desktop.py')`"" -WorkingDirectory $app
-Write-Host "`nListo. White aparece abajo a la derecha y arrancará solo al iniciar sesión." -ForegroundColor Green
-Write-Host "Configuración: $ini"
+Write-Host "`nReady. White appears at the bottom right and will start when you sign in." -ForegroundColor Green
+Write-Host "Settings: $ini"

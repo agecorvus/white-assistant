@@ -1,47 +1,64 @@
-# White en el escritorio
+# White on the desktop
 
-White en un **cuadrado pequeño siempre encima** con la bola. Al encender el PC te saluda
-(«Hola, soy White. Buenos días, Sam, ¿qué tal estás?»), le hablas y contesta en voz alta.
-«Oye White, abre el taller 3D» lo abre **en el otro monitor**, en una ventana propia (nunca
-una pestaña del navegador).
+White in a **small always-on-top square** with the orb. When the PC starts it greets you
+("Hello, I'm White. Good morning, Sam, how are you?"), you talk to it and it answers out loud.
+"Hey White, open the 3D workshop" opens it **on the other monitor**, in a window of its own
+(never a browser tab).
 
-## Instalar
+## Install
 
-1. En el panel de White: **Ajustes → Instalar en el PC → Descargar la app de escritorio**.
-2. Descomprime el zip.
-3. **Windows 11:** doble clic en `instalar.bat`. **Linux (Fedora, Debian/Ubuntu):** `bash install.sh`.
-4. Te pide el **token** una vez (el mismo del panel). Se guarda en el almacén de credenciales del
-   sistema (Administrador de credenciales de Windows / GNOME Keyring), nunca en un fichero.
+1. In White's panel: **Settings → Install on your PC → Download the desktop app** (or copy the
+   `apps/desktop` folder of this repository to the PC).
+2. Unzip it.
+3. **Windows 11:** double click `install.bat`. **Linux (Fedora, Debian/Ubuntu):** `bash install.sh`.
+4. The first time, set `url` (your server) and `name` in `desktop.ini`.
+5. It asks for the **token** once (the `API_TOKEN` of your server's `.env`). It is kept in the
+   system's credential store (Windows Credential Manager / GNOME Keyring), never in a file.
 
-El instalador pone Python si falta (winget, solo para tu usuario), crea su entorno, comprueba
-que llega al cerebro, deja White en el arranque de sesión y lo arranca. Para actualizar, vuelve
-a descargar y ejecutar el instalador: conserva la configuración y el token.
+The installer adds Python if it is missing (winget, for your user only), creates its
+environment, checks that it reaches the server, adds White to your sign-in and starts it. To
+update, download and run it again: the settings and the token are kept.
 
-## Qué se le puede decir
+## What you can say
 
-| Dices | Hace |
+| You say | It does |
 |---|---|
-| «White» | «¿Sí?» y escucha (10 s sin tener que repetir «White» después de que hable) |
-| «Oye White, abre el taller 3D» | Ventana del taller en el monitor libre |
-| «Enséñame las tareas / los recordatorios / la red / el registro» | Ventana del panel en esa sección |
-| «Amplíalo», «pantalla completa», «quítalo de en medio», «ciérralo» | Sobre la última ventana |
-| «Llévalo al otro monitor» | La pasa al otro monitor |
-| «Ábreme la calculadora» | Las apps de `desktop.ini` (lista blanca) |
-| Cualquier otra cosa | Va al cerebro como en el panel |
+| "White" | "Yes?" and listens (10 s after it speaks you don't have to repeat "White") |
+| "Hey White, open the 3D workshop" | The workshop in a window on the free monitor |
+| "Show me the tasks / reminders / network / log" | A panel window on that section |
+| "Enlarge it", "full screen", "get it out of the way", "close it" | On the last window |
+| "Move it to the other monitor" | Moves it |
+| "Open two workshops, one on each monitor" | Two workshops that pass parts to each other |
+| "Open the calculator" | The apps listed in `desktop.ini` (an allow list) |
+| "Install VLC" | Searches winget and installs it only after you **type** "yes" (Windows) |
+| "Run ipconfig" | Shows the command and runs it on this PC only after you say "yes" |
+| Anything else | Goes to the server, as in the panel |
 
-Sin micrófono (o con 🎙 apagado), **pulsa cualquier tecla** sobre la bola y escribe.
+Without a microphone (or with 🎙 off), **press any key** over the orb and type.
 
-## Configuración
+## Settings
 
-`%APPDATA%\White\desktop.ini` (Windows) o `~/.config/white/desktop.ini` (Linux).
-Ver `desktop.ini.example`: dirección del cerebro, tu nombre, micrófono, modelo de Whisper,
-monitor del taller y las apps que puede abrir.
+`%APPDATA%\White\desktop.ini` (Windows) or `~/.config/white/desktop.ini` (Linux). See
+[`desktop.ini.example`](desktop.ini.example): server address, your name, language, microphone,
+Whisper model, the workshop's monitor and the apps it may open.
 
-Comprobar sin abrir nada: `python white_desktop.py --probar`.
+Check without opening anything: `python white_desktop.py --try-out`.
 
-## Privacidad
+## Privacy and safety
 
-- La voz se convierte en texto **en el PC** (faster-whisper); el audio no sale.
-- Solo escucha órdenes que empiezan por «White» (o justo después de que él hable).
-- El token no llega a las ventanas: lo añade un proxy local en 127.0.0.1 que además exige una
-  cookie de sesión aleatoria y comprueba la cabecera Host (ninguna otra web puede usarlo).
+- Speech becomes text **on the PC** (faster-whisper); the audio doesn't leave it. The microphone
+  is off unless `audio_local = yes`.
+- It only takes orders that start with "White" (or right after it has spoken).
+- Installing and running commands always ask first. Installing needs a **typed** "yes";
+  commands too, unless you set `spoken_yes = yes`.
+- The token never reaches the windows: a local proxy on 127.0.0.1 adds it, and that proxy also
+  requires a random session cookie and checks the Host header (no other website can use it).
+
+## Tests
+
+```bash
+docker run --rm --entrypoint sh -v "$PWD/apps/desktop:/a:ro" python:3.12-slim \
+  -c "pip install -q pytest cryptography && cp -r /a /tmp/b && cd /tmp/b && python -m pytest -q -p no:cacheprovider"
+```
+
+A portable version for a USB stick: [`usb/README_USB.md`](usb/README_USB.md).

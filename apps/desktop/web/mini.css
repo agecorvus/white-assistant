@@ -1,4 +1,4 @@
-/* Ventana mini: la bola sobre fondo oscuro, siempre encima. Cian como el panel. */
+/* Small window: the orb on a dark background, always on top. Cyan like the panel. */
 :root { --cyan: #00e5ff; --background: #05080c; --text: #cfefff; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--background); color: var(--text);
@@ -9,10 +9,10 @@ body { border: 1px solid rgba(0, 229, 255, .35); border-radius: 14px;
 #orb { position: absolute; inset: 10px 10px 70px 10px; width: calc(100% - 20px); height: calc(100% - 80px); }
 .status { position: absolute; left: 0; right: 0; bottom: 52px; text-align: center; font-size: 11px;
   letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); opacity: .75; }
-.burbuja { position: absolute; left: 10px; right: 10px; bottom: 74px; max-height: 45%; overflow: auto;
+.bubble { position: absolute; left: 10px; right: 10px; bottom: 74px; max-height: 45%; overflow: auto;
   padding: 7px 10px; border-radius: 10px; background: rgba(0, 30, 40, .82); border: 1px solid rgba(0, 229, 255, .3);
   font-size: 12.5px; user-select: text; }
-.burbuja .tu { color: #8fb3c0; display: block; font-size: 11.5px; margin-bottom: 3px; }
+.bubble .you { color: #8fb3c0; display: block; font-size: 11.5px; margin-bottom: 3px; }
 .write { position: absolute; left: 10px; right: 10px; bottom: 44px; }
 .write input { width: 100%; padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(0, 229, 255, .45);
   background: #071219; color: var(--text); outline: none; font: inherit; }

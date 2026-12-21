@@ -8,7 +8,7 @@ from tests.test_tools import do_white
 @pytest.mark.parametrize("text,view,section", [
     ("White, open the 3D workshop", "workshop", ""),
     ("open the workshop on the other monitor", "workshop", ""),
-    ("show me the tasks", "asistente", "tasks"),
+    ("show me the tasks", "assistant", "tasks"),
     ("show me the log", "log", ""),
     ("open the settings on the other screen", "settings", ""),
 ])

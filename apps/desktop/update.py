@@ -1,9 +1,9 @@
-"""La app se actualiza sola desde el propio White (el TrueNAS).
+"""The app updates itself from your own White server.
 
-Pide el mismo zip que «Instalar en el PC» (con el token), compara fichero a fichero con lo instalado
-y, si algo cambia, lo sustituye. Lo anterior queda en «app.anterior» para poder volver atrás.
-Si el código nuevo no compila, o el zip trae rutas raras, no se toca nada.
-Se apaga con `actualizar = no` en escritorio.ini.
+It asks for the same zip as "Install on your PC" (with the token), compares it file by file with
+what is installed and, if something changed, replaces it. The previous version stays in
+`app.prior` so you can go back. If the new code doesn't compile, or the zip has odd paths,
+nothing is touched. Turn it off with `update = no` in desktop.ini.
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 PREFIX = "white-desktop/"
-EACH_S = 1800          # se vuelve a mirar cada media hora
+EACH_S = 1800          # check again every half hour
 
 
 def _relevant(path: PurePosixPath) -> bool:
-    """Lo mismo que copia instalar.ps1: los .py de la raíz, web/ y requirements.txt."""
+    """The same as install.ps1 copies: the root .py files, web/ and requirements.txt."""
     if path.is_absolute() or ".." in path.parts or "\\" in str(path) or ":" in str(path):
         return False
     if len(path.parts) == 1:
@@ -30,7 +30,7 @@ def _relevant(path: PurePosixPath) -> bool:
 
 
 def changes(data: bytes, app: Path) -> dict[str, bytes]:
-    """Ficheros del zip que faltan o son distintos en `app`."""
+    """Files of the zip that are missing or different in `app`."""
     new_items = {}
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         for name in z.namelist():
@@ -47,7 +47,7 @@ def changes(data: bytes, app: Path) -> dict[str, bytes]:
 
 
 def apply(new_items: dict[str, bytes], app: Path) -> None:
-    """Comprueba que todo compila, guarda copia de lo actual y escribe lo nuevo."""
+    """Checks that everything compiles, backs up what there is and writes the new files."""
     for path, content in new_items.items():
         if path.endswith(".py"):
             compile(content, path, "exec")
@@ -61,17 +61,17 @@ def apply(new_items: dict[str, bytes], app: Path) -> None:
 
 
 def download(url: str, token: str, name: str = "desktop") -> bytes:
-    pet = urllib.request.Request(url.rstrip("/") + f"/api/downloads/{name}.zip",
+    request = urllib.request.Request(url.rstrip("/") + f"/api/downloads/{name}.zip",
                                  headers={"Authorization": f"Bearer {token}"})
-    with urllib.request.urlopen(pet, timeout=15) as r:
+    with urllib.request.urlopen(request, timeout=15) as r:
         return r.read()
 
 
-AGENT = Path("C:/WhiteAgent/windows_agent.py")   # el agente de Windows, si está instalado
+AGENT = Path("C:/WhiteAgent/windows_agent.py")   # the Windows agent, if installed
 
 
 def update_agent(url: str, token: str, target: Path = AGENT) -> bool:
-    """Deja la versión nueva del agente; él mismo ve que ha cambiado y se vuelve a arrancar."""
+    """Writes the agent's new version; it sees the change and restarts itself."""
     if not target.is_file():
         return False
     try:
@@ -83,16 +83,16 @@ def update_agent(url: str, token: str, target: Path = AGENT) -> bool:
         shutil.copy2(target, target.with_name(target.name + ".prior"))
         target.write_bytes(new)
     except Exception as e:
-        print(f"No he podido actualizar el agente: {type(e).__name__}", flush=True)
+        print(f"I couldn't update the agent: {type(e).__name__}", flush=True)
         return False
-    print("Agente actualizado", flush=True)
+    print("Agent updated", flush=True)
     return True
 
 
 def update(url: str, token: str, app: Path) -> bool:
-    """True si ha cambiado algo (hay que volver a arrancar). Sin red o con fallo: False."""
+    """True if something changed (restart needed). Without network, or on failure: False."""
     if any((p / ".git").exists() for p in (app, *app.parents)):
-        return False                                    # se está usando desde el repositorio
+        return False                                    # it is running from the repository
     update_agent(url, token)
     try:
         new_items = changes(download(url, token), app)
@@ -103,8 +103,8 @@ def update(url: str, token: str, app: Path) -> bool:
             subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "-r",
                             str(app / "requirements.txt")], timeout=600, check=False,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    except Exception as e:  # nunca impide que la app arranque
-        print(f"No me he podido actualizar: {type(e).__name__}", flush=True)
+    except Exception as e:  # it never stops the app from starting
+        print(f"I couldn't update myself: {type(e).__name__}", flush=True)
         return False
-    print(f"App actualizada: {', '.join(sorted(new_items))}", flush=True)
+    print(f"App updated: {', '.join(sorted(new_items))}", flush=True)
     return True

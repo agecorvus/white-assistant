@@ -1,57 +1,59 @@
-// Ventana mini de la app de escritorio: la bola, la voz y la conversación.
+// The desktop app's small window: the orb, the voice and the conversation.
 //
-// Lo oído llega de Python (oido.py → proxy) por long-poll en /_app/oido, ya filtrado y
-// contestado. Lo escrito aquí va a /_app/orden. White habla con la voz del sistema
-// (speechSynthesis: en Windows, las voces españolas de Microsoft); si no hay ninguna en
-// español, habla Python (/_app/decir). Mientras habla, el micrófono se pausa.
+// What is heard arrives from Python (ear.py -> proxy) by long-polling /_app/ear, already filtered
+// and answered. What is typed here goes to /_app/command. White speaks with the server's voice or
+// the system's (speechSynthesis); if there is none for the language, Python speaks (/_app/say).
+// The microphone pauses while White is speaking.
 import { Orb } from "/js/orb.js";
 import { forReading } from "/js/voice.js";
 
 const $ = (id) => document.getElementById(id);
 const orb = new Orb($("orb"), null);
-const CAPTION = { idle: "En espera", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
-let audioLocal = false; // lo fija el estado de la app (audio_local)
+const CAPTION = { idle: "Standby", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
+let audioLocal = false; // set by the app's status (audio_local)
+let language = "en-US";  // set by the app's status (desktop.ini)
 const synthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
 let voice = null;
 let muted = false;
 
 function putStatus(e) {
   orb.status(e);
-  $("status").textContent = muted && e === "idle" ? "Micro silenciado" : CAPTION[e] || e;
+  $("status").textContent = muted && e === "idle" ? "Mic muted" : CAPTION[e] || e;
 }
 
-// Voz: femenina, española, pausada y con un punto grave (mayordomo digital, sin imitar a nadie).
-const PREFERRED = [/elvira/i, /helena/i, /laura/i, /paola/i, /sabina/i, /monica/i, /lucia/i];
+// Voice: female and calm if there is one (a digital butler, imitating nobody).
+const PREFERRED = [/sonia/i, /libby/i, /aria/i, /jenny/i, /hazel/i, /zira/i, /samantha/i];
 function chooseVoice() {
   if (!synthesis) return;
-  const voices = synthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith("es"));
-  const es = voices.filter((v) => v.lang === "es-ES");
+  const base = language.slice(0, 2).toLowerCase();
+  const voices = synthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith(base));
+  const local = voices.filter((v) => v.lang.replace("_", "-") === language);
   voice = null;
   for (const pattern of PREFERRED) {
-    voice = es.find((v) => pattern.test(v.name)) || voices.find((v) => pattern.test(v.name));
+    voice = local.find((v) => pattern.test(v.name)) || voices.find((v) => pattern.test(v.name));
     if (voice) break;
   }
-  voice = voice || es[0] || voices[0] || null;
+  voice = voice || local[0] || voices[0] || null;
 }
-if (synthesis) { chooseVoice(); synthesis.addEventListener?.("voiceschanged", chooseVoice); }
+if (synthesis) synthesis.addEventListener?.("voiceschanged", chooseVoice);
 
 const notify = (path, data) => fetch(path, {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data || {}),
 }).then((r) => r.json()).catch(() => ({}));
 
-function show(tu, white) {
-  const b = $("burbuja");
+function show(you, white) {
+  const b = $("bubble");
   b.innerHTML = "";
-  if (tu) { const s = document.createElement("span"); s.className = "tu"; s.textContent = "Tú: " + tu; b.append(s); }
+  if (you) { const s = document.createElement("span"); s.className = "you"; s.textContent = "You: " + you; b.append(s); }
   if (white) b.append(document.createTextNode(white));
-  b.hidden = !tu && !white;
+  b.hidden = !you && !white;
   clearTimeout(show.t);
   show.t = setTimeout(() => { b.hidden = true; }, 25000);
 }
 
 let audioCurrent = null;
 
-// Corta lo que White está diciendo (Sam le habla encima).
+// Cuts off what White is saying (the user is talking over it).
 function hushNow() {
   try { audioCurrent?.pause(); } catch {}
   audioCurrent = null;
@@ -61,17 +63,17 @@ function hushNow() {
   notify("/_app/speaking", { yes: false });
 }
 
-// Habla con la voz del servidor. Devuelve true si ha sonado (y llamará a fin al acabar).
+// Speaks with the server's voice. Returns true if it played (and will call end when done).
 async function voiceServer(text, end) {
   try {
     const r = await fetch("/api/voice", { method: "POST", headers: { "Content-Type": "application/json" },
-                                        body: JSON.stringify({ text }) });
+                                          body: JSON.stringify({ text }) });
     if (!r.ok) return false;
     const url = URL.createObjectURL(await r.blob());
     const a = new Audio(url);
     audioCurrent = a;
-    const wrap_up = () => { URL.revokeObjectURL(url); if (audioCurrent === a) audioCurrent = null; end(); };
-    a.onended = a.onerror = wrap_up;
+    const done = () => { URL.revokeObjectURL(url); if (audioCurrent === a) audioCurrent = null; end(); };
+    a.onended = a.onerror = done;
     a.onplay = () => orb.speakText?.(text);
     await a.play();
     return true;
@@ -84,9 +86,9 @@ async function say(text) {
   putStatus("speaking");
   await notify("/_app/speaking", { yes: true });
   const end = () => { orb.hush?.(); putStatus("idle"); notify("/_app/speaking", { yes: false }); };
-  // Primero la voz del servidor (Piper, la misma del panel); si no hay, la del sistema.
-  // Con audio_local = no, el PC no reproduce nada: solo se muestra el texto.
+  // With audio_local = no, the PC plays nothing: the text is only shown.
   if (!audioLocal) { orb.speakText?.(clean); end(); return; }
+  // First the server's voice (the same one as the panel); if there is none, the system's.
   if (await voiceServer(clean, end)) return;
   if (synthesis && voice) {
     const u = new SpeechSynthesisUtterance(clean);
@@ -103,8 +105,8 @@ async function say(text) {
   }
 }
 
-// ---------- lo oído (Python) ----------
-async function listen_to() {
+// ---------- what was heard (Python) ----------
+async function listen() {
   for (;;) {
     let r;
     try { r = await fetch("/_app/ear?wait=25").then((x) => x.json()); }
@@ -120,7 +122,7 @@ async function listen_to() {
   }
 }
 
-// ---------- escribir ----------
+// ---------- typing ----------
 async function send(text) {
   text = text.trim();
   if (!text) return;
@@ -148,22 +150,24 @@ document.addEventListener("keydown", (e) => {
   if ($("write").hidden && e.key.length === 1 && !e.ctrlKey && !e.metaKey) openKeyboard();
 });
 $("btn-keyboard").onclick = openKeyboard;
-$("btn-panel").onclick = () => notify("/_app/launch", { window: { view: "asistente", title: "el panel", monitor: "free" } });
+$("btn-panel").onclick = () => notify("/_app/launch", { window: { view: "assistant", title: "the panel", monitor: "free" } });
 $("btn-silence").onclick = async () => {
   muted = !muted;
   $("btn-silence").classList.toggle("off", muted);
-  $("btn-silence").title = muted ? "Micrófono silenciado: pulsa para escuchar" : "Micrófono: pulsa para silenciar";
+  $("btn-silence").title = muted ? "Microphone muted: press to listen" : "Microphone: press to mute";
   await notify("/_app/window", { action: muted ? "mute" : "listen_to" });
   putStatus(orb.statusCurrent);
 };
 
-// ---------- arranque: saludo ----------
+// ---------- start: greeting ----------
 (async () => {
   putStatus("idle");
   const e = await fetch("/_app/status").then((x) => x.json()).catch(() => ({}));
   audioLocal = !!e.audio_local;
+  language = e.language || language;
+  chooseVoice();
   if (!e.ear) $("btn-silence").hidden = true;
   if (e.alert) show("", e.alert);
   if (e.greeting) setTimeout(() => { show("", e.greeting); say(e.greeting); }, 700);
-  listen_to();
+  listen();
 })();

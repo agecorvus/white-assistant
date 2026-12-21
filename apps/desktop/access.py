@@ -1,15 +1,11 @@
-"""Entrar al cerebro desde fuera de casa por Cloudflare Access (con la llave de seguridad).
+"""Reach the brain from outside home through Cloudflare Access (optional).
 
-Decidido por el usuario (2026-12-06): fuera de casa se entra al 8700 por el túnel de
-Cloudflare con Access, y Access exige **tocar la Security Key**. Cómo encaja aquí:
+1. `cloudflared access login <url_outside>` opens the browser on the Access page; you sign in
+   (with a security key, if your policy asks for one). cloudflared keeps a short-lived JWT.
+2. `cloudflared access token -app=<url_outside>` returns that JWT, and the local proxy sends it
+   in the `cf-access-token` header of every request. White's token still travels separately.
 
-1. `cloudflared access login <url_fuera>` abre el navegador en la página de Access; el
-   usuario entra y toca la llave (WebAuthn). cloudflared guarda un JWT de corta duración.
-2. `cloudflared access token -app=<url_fuera>` devuelve ese JWT, y el proxy local lo manda en
-   la cabecera `cf-access-token` en cada petición. El token de White sigue yendo aparte.
-
-Falta configurarlo en Cloudflare (aplicación de Access para el 8700 con la llave como
-único método): se hace con el usuario, con sus claves. Hasta entonces, `url_fuera` vacío.
+It needs an Access application in your Cloudflare account. Until then, leave `url_outside` empty.
 """
 
 from __future__ import annotations
@@ -21,7 +17,7 @@ from pathlib import Path
 
 
 def cloudflared(joined_a: Path | None = None) -> str | None:
-    """Ruta de cloudflared: la del USB si va dentro, si no la del sistema."""
+    """Path to cloudflared: the one on the USB stick if it is there, else the system's."""
     if joined_a:
         for name in ("cloudflared.exe", "cloudflared"):
             p = joined_a / name
@@ -31,7 +27,7 @@ def cloudflared(joined_a: Path | None = None) -> str | None:
 
 
 def answers(url: str, wait: float = 3) -> bool:
-    """¿Contesta el cerebro en esa dirección? (/salud no necesita token)."""
+    """Does the brain answer at that address? (/health needs no token.)"""
     try:
         with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=wait) as r:
             return r.status == 200
@@ -40,14 +36,14 @@ def answers(url: str, wait: float = 3) -> bool:
 
 
 def token_access(url: str, exe: str, enter: bool = True) -> str:
-    """JWT de Access para `url` ("" si no hay). Con `entrar`, abre el inicio de sesión si hace falta."""
+    """Access JWT for `url` ("" if there is none). With `enter`, opens the sign-in if needed."""
     def ask() -> str:
         r = subprocess.run([exe, "access", "token", f"-app={url}"], capture_output=True, text=True, timeout=30)
         t = (r.stdout or "").strip()
         return t if r.returncode == 0 and t.count(".") == 2 else ""
     t = ask()
     if not t and enter:
-        print("Abriendo Cloudflare Access en el navegador: entra y toca tu llave de seguridad…")
+        print("Opening Cloudflare Access in the browser: sign in (and touch your security key)...")
         subprocess.run([exe, "access", "login", url], timeout=300)
         t = ask()
     return t

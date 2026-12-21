@@ -1,13 +1,13 @@
-"""Oído de la app de escritorio: micrófono → frases → texto, todo en el PC (nada sale fuera).
+"""The desktop app's ear: microphone -> phrases -> text, all on this PC (nothing leaves it).
 
-- Micrófono con `sounddevice` a 16 kHz mono.
-- Cortes por energía: empieza cuando la voz supera el umbral (con 300 ms de antes, para no
-  comerse la primera sílaba) y acaba tras 0,8 s de silencio. Frases de 0,4 a 15 s.
-- Texto con faster-whisper local (modelo `small`, int8, español, con «White» como pista).
-- Mientras White habla solo vigila si Sam lo interrumpe (si no, se oiría a sí mismo).
+- Microphone through `sounddevice` at 16 kHz mono.
+- Cuts by energy: a phrase starts when the voice goes over the threshold (keeping 300 ms from
+  before, so the first syllable isn't lost) and ends after 0.8 s of silence. 0.4 to 15 s long.
+- Speech to text with local faster-whisper (`small` model, int8, "White" as a hint).
+- While White is speaking it only watches for you cutting in (otherwise it would hear itself).
 
-Es opcional: sin `sounddevice` o `faster-whisper`, la app funciona escribiendo en la mini.
-`Cortador` es puro (sin micrófono) para probarlo en el TrueNAS.
+It is optional: without `sounddevice` or `faster-whisper` you type in the small window.
+`Cutter` is pure (no microphone) so that it can be tested anywhere.
 """
 
 from __future__ import annotations
@@ -17,23 +17,23 @@ import time
 from collections import deque
 
 FREQ = 16000
-BLOCK = 0.03                 # 30 ms por bloque
-PREVIOUS = int(0.3 / BLOCK)    # bloques que se guardan antes de empezar
+BLOCK = 0.03                 # 30 ms per block
+PREVIOUS = int(0.3 / BLOCK)    # blocks kept from before the start
 SILENCE_END = int(0.8 / BLOCK)
 MIN_PHRASE = int(0.4 / BLOCK)
 MAX_PHRASE = int(15 / BLOCK)
-# Interrupción (barge-in): voz fuerte y sostenida mientras White habla.
+# Barge-in: a loud and sustained voice while White is speaking.
 THRESHOLD_INTERRUPTION = 0.05
-BLOCKS_INTERRUPTION = 10  # ~0,3 s
+BLOCKS_INTERRUPTION = 10  # ~0.3 s
 
 
 class Cutter:
-    """Recibe la energía de cada bloque (y el bloque) y devuelve una frase entera cuando acaba."""
+    """Takes the energy of each block (and the block) and returns a whole phrase when it ends."""
 
     def __init__(self, threshold: float = 0.012, silence_s: float = 0.8):
-        self.silence_end = int(silence_s / BLOCK)  # silencio que da la frase por acabada
+        self.silence_end = int(silence_s / BLOCK)  # silence that ends the phrase
         self.threshold = threshold
-        self.noise = threshold / 2       # se adapta al ruido de la habitación
+        self.noise = threshold / 2       # adapts to the noise of the room
         self.previous: deque = deque(maxlen=PREVIOUS)
         self.phrase: list = []
         self.silent = 0
@@ -64,17 +64,22 @@ class Cutter:
 
 
 class Ear:
-    """Escucha en un hilo. `al_oir(texto)` se llama con cada frase; `al_empezar()` al detectar voz."""
+    """Listens on a thread. `to_hear(text, s)` gets each phrase; `to_kick_off()` fires when a voice starts."""
 
-    def __init__(self, to_hear, to_kick_off=None, model: str = "small", device=None, to_interrupt=None):
-        import numpy as np  # noqa: F401  (se comprueba que está)
+    def __init__(self, to_hear, to_kick_off=None, model: str = "small", device=None, to_interrupt=None,
+                 language: str = "en"):
+        import numpy as np  # noqa: F401  (checks that it is there)
         import sounddevice  # noqa: F401
         from faster_whisper import WhisperModel
         self.to_hear = to_hear
+        self.language = language or "en"
+        # Words Whisper should expect; only in English, so it doesn't drag other languages.
+        self.hint = ("White, the home assistant. Hey White, open the 3D workshop."
+                     if self.language == "en" else "White.")
         self.to_kick_off = to_kick_off or (lambda: None)
         self.device = device
         self.to_interrupt = to_interrupt
-        self.mute = False  # micro silenciado por Sam: nunca interrumpe
+        self.mute = False  # microphone muted by the user: never interrupts
         self.whisper = WhisperModel(model, device="cpu", compute_type="int8")
         self.paused = threading.Event()
         self.stopped = threading.Event()
@@ -84,7 +89,7 @@ class Ear:
         if yes:
             self.paused.set()
         else:
-            # Un respiro: que no pille el final de su propia voz.
+            # A breather, so it doesn't catch the end of its own voice.
             threading.Timer(0.35, self.paused.clear).start()
 
     def start_up(self) -> None:
@@ -105,8 +110,8 @@ class Ear:
                 mono = block[:, 0].copy()
                 power = float(np.sqrt(np.mean(mono * mono)))
                 if self.paused.is_set():
-                    # White habla: no se transcribe su propia voz, pero se vigila si
-                    # Sam habla encima (energía alta y sostenida).
+                    # White is speaking: its own voice isn't transcribed, but we watch for
+                    # the user talking over it (high and sustained energy).
                     loud = loud + 1 if power > THRESHOLD_INTERRUPTION else 0
                     if loud >= BLOCKS_INTERRUPTION and not self.mute:
                         loud = 0
@@ -131,8 +136,8 @@ class Ear:
     def _transcribe(self, audio) -> None:
         start = time.time()
         segments, _ = self.whisper.transcribe(
-            audio, language="es", beam_size=1, vad_filter=False, condition_on_previous_text=False,
-            initial_prompt="White, el asistente de casa. Oye White, abre el taller 3D.")
+            audio, language=self.language, beam_size=1, vad_filter=False, condition_on_previous_text=False,
+            initial_prompt=self.hint)
         text = " ".join(s.text.strip() for s in segments).strip()
         if text:
             self.to_hear(text, round(time.time() - start, 2))

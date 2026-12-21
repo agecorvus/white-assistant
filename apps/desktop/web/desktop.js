@@ -1,20 +1,20 @@
-// Se inyecta en el panel cuando se abre dentro de la app de escritorio (proxy.py).
-// Script clásico (no módulo): corre antes que app.js.
+// Injected into the panel when it is opened inside the desktop app (proxy.py).
+// A classic script (not a module): it runs before app.js.
 //
-// - Pone un token de relleno: el de verdad lo añade el proxy y nunca llega aquí.
-// - Apaga el modo voz del panel: en el escritorio habla la ventana mini.
-// - Con ?vista=taller&seccion=tareas cambia de pestaña y baja a la sección.
-// - Si una respuesta del chat trae datos.ventana («abre el taller»), se lo pasa a la app.
+// - Sets a placeholder token: the real one is added by the proxy and never gets here.
+// - Turns the panel's voice mode off: on the desktop the small window does the talking.
+// - With ?view=workshop&section=tasks it switches tab and scrolls to the section.
+// - If a chat answer carries data.window ("open the workshop"), it passes it to the app.
 (function () {
   "use strict";
   try {
-    localStorage.setItem("white_token", "app-de-desktop");
+    localStorage.setItem("white_token", "desktop-app");
     localStorage.setItem("white.speakers", "0");
-  } catch (e) { /* almacenamiento bloqueado: el panel pedirá token y el proxy lo ignora */ }
+  } catch (e) { /* storage blocked: the panel will ask for a token and the proxy ignores it */ }
 
   document.documentElement.classList.add("app-desktop");
 
-  // Respuestas del chat con una ventana que abrir → la app la abre en el monitor libre.
+  // Chat answers with a window to open: the app opens it on the free monitor.
   const fetchOriginal = window.fetch.bind(window);
   window.fetch = async function (resource, options) {
     const r = await fetchOriginal(resource, options);
@@ -30,53 +30,53 @@
           }
         }).catch(function () {});
       }
-    } catch (e) { /* nunca romper el panel por esto */ }
+    } catch (e) { /* never break the panel over this */ }
     return r;
   };
 
   const q = new URLSearchParams(location.search);
 
-  // ---- Dos talleres (?ventana=taller-izq / taller-der): se pasan piezas por el proxy ----
-  const yo = q.get("window");
-  if (yo) {
-    const other = yo === "workshop-left" ? "workshop-der" : "workshop-left";
+  // ---- Two workshops (?window=workshop-left / workshop-right): parts travel through the proxy ----
+  const me = q.get("window");
+  if (me) {
+    const other = me === "workshop-left" ? "workshop-right" : "workshop-left";
     const send = function (url, body) {
       return fetchOriginal(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     };
-    const alert = function (text) {
+    const notice = function (text) {
       const p = document.getElementById("track");
       if (p) p.textContent = text;
     };
-    // Las órdenes de voz («pásala al otro taller») van a la ventana que se usó la última.
-    const spotlight = function () { send("/_app/spotlight", { window: yo }).catch(function () {}); };
+    // Voice orders ("pass it to the other workshop") go to the window used last.
+    const spotlight = function () { send("/_app/spotlight", { window: me }).catch(function () {}); };
     window.addEventListener("focus", spotlight);
     document.addEventListener("pointerdown", spotlight, true);
 
-    const pass_on = async function (target, everything) {
+    const passOn = async function (target, everything) {
       const t = await window.whitePanel.workshop();
       const parts = everything ? [...t.parts.values()] : (t.selection ? [t.selection] : []);
-      if (!parts.length) return alert(everything ? "Este taller está vacío." : "Elige antes una pieza (haz clic en ella).");
-      const r = await send("/_app/pass_on", { a: target, de: yo, parts: t.export(parts) });
-      if (!r.ok) return alert("No he podido pasarla al otro taller.");
+      if (!parts.length) return notice(everything ? "This workshop is empty." : "Pick a part first (click on it).");
+      const r = await send("/_app/pass_on", { to: target, from: me, parts: t.export(parts) });
+      if (!r.ok) return notice("I couldn't pass it to the other workshop.");
       for (const g of parts) t.removePart(g.name);
-      alert(parts.length === 1 ? "Pieza enviada al otro taller." : parts.length + " piezas enviadas al otro taller.");
+      notice(parts.length === 1 ? "Part sent to the other workshop." : parts.length + " parts sent to the other workshop.");
     };
     const receive = async function (ev) {
-      if (ev.kind === "send") return pass_on(ev.a || other, !!ev.everything);
-      if (ev.kind === "command_workshop") {   // pieza o despiece pedidos desde la mini
+      if (ev.kind === "send") return passOn(ev.to || other, !!ev.everything);
+      if (ev.kind === "command_workshop") {   // a part or an exploded view asked for from the small window
         await window.whitePanel.commandWorkshop(ev.data || {});
         return;
       }
       if (ev.kind === "parts") {
         const t = await window.whitePanel.workshop();
         const n = await t.import_data(ev.parts);
-        alert(n === 1 ? "Ha llegado una pieza del otro taller." : "Han llegado " + n + " piezas del otro taller.");
+        notice(n === 1 ? "A part has arrived from the other workshop." : n + " parts have arrived from the other workshop.");
       }
     };
-    const listen_to = async function () {
+    const listen = async function () {
       for (;;) {
         try {
-          const r = await fetchOriginal("/_app/mailbox?window=" + encodeURIComponent(yo) + "&wait=25");
+          const r = await fetchOriginal("/_app/mailbox?window=" + encodeURIComponent(me) + "&wait=25");
           const d = await r.json();
           for (const ev of d.events || []) await receive(ev).catch(function () {});
         } catch (e) {
@@ -88,52 +88,52 @@
       const bar = document.createElement("div");
       bar.className = "two-workshops";
       bar.style.cssText = "position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:50;display:flex;gap:8px";
-      const side = yo === "workshop-left" ? "→" : "←";
-      for (const [text, everything, title] of [[side + " Pasar pieza", false, "Pasa la pieza elegida al otro taller (tecla P)"],
-                                           [side + " Pasar todo", true, "Pasa todas las piezas al otro taller"]]) {
+      const arrow = me === "workshop-left" ? "→" : "←";
+      for (const [text, everything, title] of [[arrow + " Pass part", false, "Pass the selected part to the other workshop (P key)"],
+                                               [arrow + " Pass all", true, "Pass every part to the other workshop"]]) {
         const b = document.createElement("button");
         b.className = "button";
         b.textContent = text;
         b.title = title;
-        b.addEventListener("click", function () { pass_on(other, everything); });
+        b.addEventListener("click", function () { passOn(other, everything); });
         bar.append(b);
       }
       document.body.append(bar);
       document.addEventListener("keydown", function (ev) {
-        if (ev.key === "p" && !ev.ctrlKey && !ev.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) pass_on(other, false);
+        if (ev.key === "p" && !ev.ctrlKey && !ev.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) passOn(other, false);
       });
-      document.title = "White · Taller " + (yo === "workshop-left" ? "izquierdo" : "derecho");
+      document.title = "White · " + (me === "workshop-left" ? "Left" : "Right") + " workshop";
     };
-    const kick_off = function () {
-      if (yo !== "workshop") buttons();   // el taller suelto solo escucha las órdenes de la mini
-      listen_to();
+    const start = function () {
+      if (me !== "workshop") buttons();   // a single workshop only listens to the small window
+      listen();
     };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", kick_off);
-    else kick_off();
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+    else start();
   }
 
-  // Vista y sección pedidas en la URL.
+  // View and section asked for in the URL.
   const view = q.get("view");
   const section = q.get("section");
   if (!view && !section) return;
   let attempts = 0;
-  const ir = function () {
-    const button = view && document.querySelector('.pestana[data-vista="' + CSS.escape(view) + '"]');
+  const go = function () {
+    const button = view && document.querySelector('.tab[data-view="' + CSS.escape(view) + '"]');
     if (view && !button) {
-      if (attempts++ < 50) setTimeout(ir, 100);
+      if (attempts++ < 50) setTimeout(go, 100);
       return;
     }
     if (button) button.click();
     if (section) {
-      const el = document.getElementById(section);
+      const el = document.getElementById("card-" + section) || document.getElementById(section);
       if (el) {
-        const card = el.closest("section, .tarjeta") || el;
+        const card = el.closest("section, .card") || el;
         card.scrollIntoView({ behavior: "smooth", block: "start" });
-        card.classList.add("resaltada-app");
-        setTimeout(function () { card.classList.remove("resaltada-app"); }, 2500);
+        card.style.outline = "2px solid #00e5ff";
+        setTimeout(function () { card.style.outline = ""; }, 2500);
       }
     }
   };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(ir, 300); });
-  else setTimeout(ir, 300);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(go, 300); });
+  else setTimeout(go, 300);
 })();

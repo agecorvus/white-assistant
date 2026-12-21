@@ -1,7 +1,7 @@
-"""El token de White en el almacén de credenciales del sistema (nunca en un fichero).
+"""White's token in the system's credential store (never in a file).
 
-Windows: Administrador de credenciales. Fedora: Secret Service (GNOME Keyring / KWallet).
-Se guarda una vez con `python white_escritorio.py --guardar-token` (se ve al pegarlo).
+Windows: Credential Manager. Linux: Secret Service (GNOME Keyring / KWallet).
+Saved once with `python white_desktop.py --save-token` (you see it as you paste it).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ USER = "desktop"
 
 
 def read() -> str:
-    """El token, o "" si no hay. WHITE_TOKEN en el entorno manda (para probar)."""
+    """The token, or "" if there is none. WHITE_TOKEN in the environment wins (for testing)."""
     if os.environ.get("WHITE_TOKEN"):
         return os.environ["WHITE_TOKEN"].strip()
     try:
@@ -24,7 +24,7 @@ def read() -> str:
 
 
 def _clipboard() -> str:
-    """Lo copiado (Ctrl+C) en el portapapeles, para no tener que pegar en una consola que no lo ve."""
+    """What was copied, for consoles where pasting doesn't work."""
     import platform
     import subprocess
     try:
@@ -40,20 +40,20 @@ def _clipboard() -> str:
 
 def save_interactive() -> bool:
     import keyring
-    # Se ve al escribir (lo pidió el usuario: a ciegas no sabía si se había pegado).
-    print("Pega el token (clic derecho o Ctrl+V) y pulsa Enter.")
-    print("Si no pega nada, cópialo con Ctrl+C y pulsa Enter sin escribir: lo cojo del portapapeles.")
+    # Shown as typed: pasting blind, you can't tell whether it worked.
+    print("Paste the token (right click or Ctrl+V) and press Enter.")
+    print("If nothing gets pasted, copy it with Ctrl+C and press Enter: I'll take it from the clipboard.")
     token = input("Token: ").strip()
     if len(token) < 16:
         token = _clipboard()
         if len(token) >= 16:
-            print(f"Cogido del portapapeles ({len(token)} caracteres).")
+            print(f"Taken from the clipboard ({len(token)} characters).")
     if len(token) < 16 or any(c.isspace() for c in token):
-        print(f"Eso no parece el token (he recibido {len(token)} caracteres; el de White tiene 64). No guardo nada.")
-        print("Cópialo otra vez y vuelve a ejecutar instalar.bat.")
+        print(f"That doesn't look like the token ({len(token)} characters; White's has 64). Nothing saved.")
+        print("Copy it again and run the installer once more.")
         return False
     keyring.set_password(SERVICE, USER, token)
-    print("Token guardado en el almacén de credenciales del sistema.")
+    print("Token saved in the system's credential store.")
     return True
 
 

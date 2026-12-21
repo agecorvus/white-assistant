@@ -395,7 +395,7 @@ body.mode-voice .history,
 body.mode-voice .settings-orb,
 body.mode-voice .selector-ai,
 body.mode-voice .input .button { display: none; }
-body.mode-voice #view-asistente { grid-template-columns: 1fr; padding: 0; }
+body.mode-voice #view-assistant { grid-template-columns: 1fr; padding: 0; }
 body.mode-voice .middle { position: relative; gap: 0; }
 body.mode-voice .escenario { flex: 1; height: auto; min-height: 0; }
 body.mode-voice .status-orb { bottom: 18%; color: var(--cyan-soft); letter-spacing: 0.4em; font-size: 11px; }
@@ -445,11 +445,11 @@ body.mode-voice .input input:focus { box-shadow: none; border-bottom-color: rgba
   text-align: center; color: var(--cyan-soft, #9fe9f5); font-size: 15px; margin: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
 .last-answer.visible { opacity: 1; }
 #orb.listening { filter: drop-shadow(0 0 18px rgba(255, 255, 255, .8)); }
-body:not(.typing) #view-asistente .history,
-body:not(.typing) #view-asistente .input { display: none; }
-body:not(.paneles) #view-asistente .lateral { display: none; }
-body:not(.paneles) #view-asistente.grid { grid-template-columns: 1fr; }
-body:not(.typing):not(.paneles) #view-asistente .escenario { height: 78vh; }
+body:not(.typing) #view-assistant .history,
+body:not(.typing) #view-assistant .input { display: none; }
+body:not(.paneles) #view-assistant .lateral { display: none; }
+body:not(.paneles) #view-assistant.grid { grid-template-columns: 1fr; }
+body:not(.typing):not(.paneles) #view-assistant .escenario { height: 78vh; }
 body.typing .last-answer { display: none; }
 
 /* El selector de color de la bola está oculto; sale desde el menú ☰ → «Color de la bola». */

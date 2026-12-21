@@ -1,4 +1,4 @@
 @echo off
-rem Instala White en el escritorio (doble clic). Hace lo mismo que instalar.ps1.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0instalar.ps1"
+rem Installs White on the desktop (double click). It runs install.ps1.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1"
 pause

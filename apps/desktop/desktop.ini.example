@@ -1,34 +1,39 @@
-; Configuración de White en el escritorio.
+; White on the desktop: settings.
 ; Windows: %APPDATA%\White\desktop.ini   Linux: ~/.config/white/desktop.ini
-; El token NO va aquí: se guarda en el almacén de credenciales con --guardar-token.
+; The token does NOT go here: it is kept in the credential store with --save-token.
 
 [white]
-# La app se actualiza sola desde White (al arrancar y cada media hora). «no» para apagarlo.
-actualizar = si
-; El cerebro en el TrueNAS (por la LAN o por Tailscale).
+; The app updates itself from your White server (at start and every half hour). "no" turns it off.
+update = yes
+; Your White server (on the LAN, or through Tailscale or another VPN).
 url = http://192.168.1.10:8700
-; Fuera de casa (White portátil en USB): el 8700 por Cloudflare Access con la llave de seguridad.
-; Vacío hasta configurarlo en Cloudflare. Ejemplo: https://white.example.com
+; Away from home (portable White on a USB stick): the same server behind Cloudflare Access.
+; Leave empty until you set it up. Example: https://white.example.com
 url_outside =
-; Cómo te saluda: «Hola, soy White. Buenos días, Sam, ¿qué tal estás?»
-nombre = Sam
-saludar = si
-; Oír por el micrófono (faster-whisper en este PC; nada sale fuera). «no» para solo escribir.
-oido = si
-; Punto 16: toda la voz va por el TrueNAS. Con «no» (por defecto) este PC no usa
-; micrófono ni altavoces. Ponlo en «si» solo si quieres oír y hablar con este PC.
+; How it greets you: "Hello, I'm White. Good morning, Sam, how are you?"
+name = Sam
+greet = yes
+; Listen on the microphone (faster-whisper on this PC; nothing leaves it). "no" to only type.
+ear = yes
+; "no" (default): this PC doesn't use its microphone or speakers, for homes where the voice
+; goes through a satellite. "yes" if you want to talk and listen with this PC.
 audio_local = no
-; tiny, base, small (bueno y ligero) o medium (mejor, más lento).
+; Language for speech recognition and the system voice.
+language = en-US
+; tiny, base, small (good and light) or medium (better, slower).
 model_whisper = small
-; Micrófono: vacío = el predeterminado; o el número/name que da --probar.
-microfono =
-; Monitor para el taller (1, 2…). Vacío = el que esté libre.
+; Microphone: empty = the default one; or the number or name that --try-out shows.
+microphone =
+; Monitor for the workshop (1, 2...). Empty = whichever is free.
 monitor_workshop =
+; Commands run on this PC always ask for a "yes". By default it has to be typed;
+; "yes" here also accepts it spoken.
+spoken_yes = no
 
 [apps]
-; «ábreme la aplicación de X»: solo lo que esté aquí (lista blanca).
-;   nombre = https://…              → ventana propia de White
-;   nombre = cmd:programa argumentos → programa del PC (sin shell)
+; "open the X application": only what is listed here (an allow list).
+;   name = https://...            -> a White window of its own
+;   name = cmd:program arguments  -> a program on the PC (no shell)
 TrueNAS = http://192.168.1.10
-calculadora = cmd:calc.exe
-bloc de notas = cmd:notepad.exe
+calculator = cmd:calc.exe
+notepad = cmd:notepad.exe

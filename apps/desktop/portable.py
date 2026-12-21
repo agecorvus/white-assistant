@@ -1,13 +1,13 @@
-"""White portátil: todo en un USB, sin instalar nada en el ordenador donde se enchufa.
+"""Portable White: everything on a USB stick, nothing installed on the computer you plug it into.
 
-- El token del cerebro va **cifrado en el propio USB** (`datos/token.cifrado`) con la
-  contraseña de White: scrypt (sal aleatoria, n=2^15) para sacar la clave y Fernet
-  (AES-128-CBC + HMAC-SHA256) para cifrar. Sin la contraseña, el USB no sirve de nada.
-- La contraseña se escribe al abrir White.bat y no se guarda en ningún sitio.
-- La configuración y los datos de la WebView también se quedan en el USB (`datos/`).
+- The brain's token is stored **encrypted on the stick** (`data/token.encrypted`) with your
+  White password: scrypt (random salt, n=2^15) derives the key and Fernet (AES-128-CBC +
+  HMAC-SHA256) encrypts. Without the password the stick is useless.
+- The password is typed when White.bat opens and is not stored anywhere.
+- The settings and the WebView data stay on the stick too (`data/`).
 
-Fuera de casa la dirección de la LAN no responde: entonces se usa `url_fuera` del
-escritorio.ini (el Cloudflare Access del 8700, con la llave de seguridad; ver acceso.py).
+Outside home the LAN address doesn't answer: then `url_outside` from desktop.ini is used
+(Cloudflare Access, see access.py).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ N_SCRYPT = 2 ** 15
 
 
 def root() -> Path | None:
-    """Carpeta del USB (la pone White.bat en WHITE_USB), o None si no es la versión portátil."""
+    """The stick's folder (White.bat sets WHITE_USB), or None if this isn't the portable version."""
     r = os.environ.get("WHITE_USB", "").strip()
     return Path(r) if r else None
 
@@ -46,7 +46,7 @@ def encrypt(token: str, password: str, n: int = N_SCRYPT) -> dict:
 
 
 def decrypt(strongbox: dict, password: str) -> str | None:
-    """El token, o None si la contraseña no es la buena."""
+    """The token, or None if the password is wrong."""
     from cryptography.fernet import Fernet, InvalidToken
     try:
         sal = base64.b64decode(strongbox["sal"])
@@ -56,35 +56,35 @@ def decrypt(strongbox: dict, password: str) -> str | None:
 
 
 def prepare_interactive() -> bool:
-    """Primera vez: pide el token (se ve) y la contraseña de White (dos veces, sin verse)."""
-    print("White portátil: primera vez en este USB.")
-    print("Pega el token de White (Ajustes del panel) y pulsa Enter:")
+    """First time: asks for the token (shown) and the White password (twice, hidden)."""
+    print("Portable White: first time on this stick.")
+    print("Paste White's token (the API_TOKEN of your .env) and press Enter:")
     token = input("Token: ").strip()
     if len(token) < 16 or any(c.isspace() for c in token):
-        print(f"Eso no parece el token ({len(token)} caracteres). No guardo nada.")
+        print(f"That doesn't look like the token ({len(token)} characters). Nothing saved.")
         return False
     while True:
-        c1 = getpass.getpass("Contraseña de White (no se ve al escribir; mínimo 10): ")
+        c1 = getpass.getpass("White password (hidden as you type; at least 10): ")
         if len(c1) < 10:
-            print("Demasiado corta.")
+            print("Too short.")
             continue
-        if getpass.getpass("Repítela: ") != c1:
-            print("No coinciden.")
+        if getpass.getpass("Again: ") != c1:
+            print("They don't match.")
             continue
         break
     f = file()
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(encrypt(token, c1)), encoding="utf-8")
-    print(f"Token guardado cifrado en {f}. Sin la contraseña no se puede leer.")
+    print(f"Token saved encrypted in {f}. It can't be read without the password.")
     return True
 
 
 def open_interactive(attempts: int = 3) -> str:
-    """Pide la contraseña y devuelve el token ("" si falla)."""
+    """Asks for the password and returns the token ("" if it fails)."""
     strongbox = json.loads(file().read_text(encoding="utf-8"))
     for i in range(attempts):
-        t = decrypt(strongbox, getpass.getpass("Contraseña de White: "))
+        t = decrypt(strongbox, getpass.getpass("White password: "))
         if t:
             return t
-        print("No es esa." + (" Otra vez." if i < attempts - 1 else ""))
+        print("That's not it." + (" Try again." if i < attempts - 1 else ""))
     return ""

@@ -10,17 +10,17 @@ from .base import Result, tool
 # Panel views (tabs) and sections of the "assistant" view (ids of panel/index.html).
 VIEWS = {
     "workshop": ("workshop", "", "the 3D workshop"),
-    "asistente": ("asistente", "", "the panel"),
-    "chat": ("asistente", "", "the panel"),
+    "assistant": ("assistant", "", "the panel"),
+    "chat": ("assistant", "", "the panel"),
     "log": ("log", "", "the log"),
     "settings": ("settings", "", "the settings"),
-    "tasks": ("asistente", "tasks", "the tasks"),
-    "reminders": ("asistente", "reminders", "the reminders"),
-    "machines": ("asistente", "machines", "the machines"),
-    "network": ("asistente", "network", "the network"),
-    "devices": ("asistente", "devices", "the network devices"),
-    "pending_items": ("asistente", "pending_items", "what is pending"),
-    "spending": ("asistente", "spending", "the spending"),
+    "tasks": ("assistant", "tasks", "the tasks"),
+    "reminders": ("assistant", "reminders", "the reminders"),
+    "machines": ("assistant", "machines", "the machines"),
+    "network": ("assistant", "network", "the network"),
+    "devices": ("assistant", "devices", "the network devices"),
+    "pending_items": ("assistant", "pending_items", "what is pending"),
+    "spending": ("assistant", "spending", "the spending"),
 }
 
 

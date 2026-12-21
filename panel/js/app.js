@@ -1142,11 +1142,11 @@ async function showView(name) {
   // «camara»: solo la cámara, grande, sin el resto del panel (la abre «enciende la cámara»).
   document.body.classList.toggle("only-camera", name === "camera");
   if (name === "camera") {
-    for (const id of ["view-asistente", "view-workshop", "view-log", "view-settings"]) $(id).hidden = true;
+    for (const id of ["view-assistant", "view-workshop", "view-log", "view-settings"]) $(id).hidden = true;
     return;
   }
   for (const b of document.querySelectorAll(".tab")) b.classList.toggle("enabled", b.dataset.view === name);
-  $("view-asistente").hidden = name !== "asistente";
+  $("view-assistant").hidden = name !== "assistant";
   $("view-workshop").hidden = name !== "workshop";
   $("view-log").hidden = name !== "log";
   $("view-settings").hidden = name !== "settings";
@@ -1168,7 +1168,7 @@ for (const b of document.querySelectorAll(".tab")) {
 }
 
 // Abrir el panel directamente en una vista: http://…:8700/#taller (lo usan los agentes del PC).
-const VIEWS_PANEL = ["asistente", "workshop", "log", "settings", "camera"];
+const VIEWS_PANEL = ["assistant", "workshop", "log", "settings", "camera"];
 function viewOfHash() {
   const v = location.hash.replace("#", "").toLowerCase();
   return VIEWS_PANEL.includes(v) ? v : "";

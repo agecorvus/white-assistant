@@ -1,34 +1,44 @@
-# White portátil (USB)
+# Portable White (USB stick)
 
-White entero en un USB: se enchufa en cualquier Windows 10/11 de 64 bits, se abre
-**White.bat** y ya. No instala nada en el ordenador.
+All of White on a USB stick: plug it into any 64-bit Windows 10/11, open **White.bat** and that's
+it. Nothing is installed on the computer.
 
-## Primera vez
+## Build it
 
-1. Copia la carpeta `White` al USB (o descomprime ahí `White-USB.zip`).
-2. Abre `White.bat`. Te pide:
-   - el **token** de White (Ajustes del panel; se ve al pegarlo);
-   - una **contraseña de White** (mínimo 10 caracteres, dos veces, no se ve).
-3. El token se guarda **cifrado** en `data/token.encrypted` con esa contraseña. Si pierdes
-   el USB, sin la contraseña no sirve. Si olvidas la contraseña: borra ese fichero y repite.
+On any machine with Python and internet (from the root of the repository):
 
-## Cada vez
+```bash
+python apps/desktop/usb/prepare_usb.py --app apps/desktop --output /tmp/white-usb
+```
 
-Abre `White.bat`, escribe la contraseña y sale la bola. Igual que en tu PC: voz, mini,
-taller, ventanas por monitor.
+Unzip `White-USB.zip` onto the stick.
 
-## En casa y fuera de casa
+## First time
 
-- **En casa** (o con Tailscale): va directo a `url` de `data/desktop.ini`.
-- **Fuera**: si `url` no responde, usa `url_outside` (el 8700 por **Cloudflare Access**). Se abre
-  el navegador para entrar y **tocas tu llave de seguridad**. Falta configurarlo en Cloudflare
-  (se hace contigo); hasta entonces, fuera de casa no conecta.
+1. Put your server's address in `data/desktop.ini` (it is created from the example).
+2. Open `White.bat`. It asks for:
+   - White's **token** (the `API_TOKEN` of your `.env`; you see it as you paste it);
+   - a **White password** (at least 10 characters, twice, hidden).
+3. The token is stored **encrypted** in `data/token.encrypted` with that password. If you lose the
+   stick, it is useless without it. If you forget the password, delete that file and start over.
 
-## Qué lleva
+## Every time
 
-- `python/`: Python oficial portátil de python.org con lo necesario dentro.
-- `app/`: la app de escritorio de White.
-- `cloudflared.exe`: para Cloudflare Access fuera de casa.
-- `datos/`: configuración, token cifrado y, la primera vez que oyes, el modelo de voz (unos 480 MB).
+Open `White.bat`, type the password and the orb appears. Same as on your own PC: voice, small
+window, workshop, one window per monitor.
 
-El ordenador necesita el WebView2 de Microsoft (viene con Windows 11 y casi todos los Windows 10).
+## At home and away
+
+- **At home** (or with Tailscale or another VPN): it goes straight to `url` of `data/desktop.ini`.
+- **Away**: if `url` doesn't answer, it uses `url_outside` (your server behind **Cloudflare
+  Access**). The browser opens so that you can sign in. You have to create that Access
+  application yourself; without it, it doesn't connect from outside.
+
+## What is in it
+
+- `python/`: the official embeddable Python from python.org, with what it needs inside.
+- `app/`: White's desktop app.
+- `cloudflared.exe`: for Cloudflare Access away from home.
+- `data/`: settings, encrypted token and, the first time it listens, the speech model (about 480 MB).
+
+The computer needs Microsoft's WebView2 (included in Windows 11 and almost every Windows 10).
