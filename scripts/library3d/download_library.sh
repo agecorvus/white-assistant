@@ -35,6 +35,9 @@ for line in "${LIBRARIES[@]}"; do
   if git -C "$dir" rev-parse HEAD >/dev/null 2>&1 && [[ -d "$dir/.git" ]]; then
     note "Updating $name"
     git -C "$dir" pull -q --depth 1 || note "WARNING: could not update $name"
+  elif [[ -d "$dir" ]]; then
+    note "SKIPPED $name: $dir already exists and is not a git copy (it may come from library3d/download.sh)"
+    continue
   else
     note "Downloading $name ($category, $license)"
     for attempt in 1 2 3; do

@@ -2,8 +2,8 @@
 
 The models live in White's data folder (`/srv/white/models3d`, mounted in the
 container as `WHITE_MODELS3D`):
-- `sources/<library>/...`: what was downloaded (scripts/library_3d.sh).
-- `converted/<library>/....glb`: the STEP files turned into GLB (scripts/convert_step.py).
+- `sources/<library>/...`: what was downloaded (scripts/library3d/download_library.sh).
+- `converted/<library>/....glb`: the STEP files turned into GLB (scripts/library3d/convert_step.py).
 
 An index (separate SQLite file, `index_models3d.sqlite3`) is built here to search
 **without AI**: name, family and category, with everyday words mapped to the ones
@@ -171,14 +171,14 @@ class Library3D:
                         "INSERT OR REPLACE INTO models (library, category, family, name, path, format, bytes, "
                         "scale, axis, license, lookup) VALUES (:library, :category, :family, :name, :path, "
                         ":format, :bytes, :scale, :axis, :license, :lookup)", rows)
-                    c.execute("INSERT OR REPLACE INTO meta VALUES ('indexado', ?)", (str(time.time()),))
+                    c.execute("INSERT OR REPLACE INTO meta VALUES ('indexed', ?)", (str(time.time()),))
                 return len(rows)
             finally:
                 self.indexing = False
 
     def index_all_if_needed(self, hours: float = 6) -> None:
         with self._conn() as c:
-            f = c.execute("SELECT value FROM meta WHERE key = 'indexado'").fetchone()
+            f = c.execute("SELECT value FROM meta WHERE key = 'indexed'").fetchone()
         if not f or time.time() - float(f["value"]) > hours * 3600:
             self.index_all()
 

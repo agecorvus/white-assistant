@@ -79,10 +79,23 @@ agents/         Small programs for your machines
   camera/  screen/  listen/  watchdog/  pc/
 apps/desktop/   Desktop app for Windows and Linux
 scripts/        setup/ · maintenance/ · truenas/ · hardware/ · library3d/
+library3d/      3D models: a starter set, and how to download the complete library
 docs/           Guides
 ```
 
 [docs/architecture.md](docs/architecture.md) follows an order from the moment you say it to the answer.
+
+## 3D library
+
+![Some of the models of the library](library3d/preview.jpg)
+
+Thousands of converted 3D models from KiCad, FreeCAD, NASA and PX4, ready for the workshop or for your own projects. [`library3d/`](library3d/) has a starter set and one command to download the rest:
+
+```bash
+bash library3d/download.sh
+```
+
+These models keep their own licences, listed in that folder.
 
 ## Security by design
 

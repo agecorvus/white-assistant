@@ -1,0 +1,40 @@
+# The starter set: models copied to library3d/starter/ by scripts/library3d/copy_starter.sh
+PX4-drones/advanced_plane.glb
+PX4-drones/cloudship.glb
+PX4-drones/glider.glb
+PX4-drones/iris.glb
+PX4-drones/omnicopter.glb
+PX4-drones/quadtailsitter.glb
+PX4-drones/standard_vtol.glb
+NASA-3D-Resources/3D Models/Apollo Lunar Module/Apollo Lunar Module.glb
+NASA-3D-Resources/3D Models/Astronaut/Astronaut.glb
+NASA-3D-Resources/3D Models/Cassini-Huygens (B)/Cassini-Huygens (B).glb
+NASA-3D-Resources/3D Models/Hubble Space Telescope (A)/Hubble Space Telescope (A).glb
+NASA-3D-Resources/3D Models/Ingenuity Mars Helicopter/Ingenuity Mars Helicopter.glb
+NASA-3D-Resources/3D Models/International Space Station (ISS) (A)/International Space Station (ISS) (A).glb
+NASA-3D-Resources/3D Models/Juno (B)/Juno (B).glb
+NASA-3D-Resources/3D Models/Parker Solar Probe/Parker Solar Probe.glb
+NASA-3D-Resources/3D Models/Space Shuttle (C)/Space Shuttle (C).glb
+NASA-3D-Resources/3D Models/Voyager Probe (A)/Voyager Probe (A).glb
+kicad-packages3D/Button_Switch_THT.3dshapes/SW_PUSH_6mm.glb
+kicad-packages3D/Buzzer_Beeper.3dshapes/Buzzer_12x9.5RM7.6.glb
+kicad-packages3D/Capacitor_THT.3dshapes/CP_Radial_D5.0mm_P2.00mm.glb
+kicad-packages3D/Capacitor_THT.3dshapes/C_Disc_D5.0mm_W2.5mm_P2.50mm.glb
+kicad-packages3D/Connector_BarrelJack.3dshapes/BarrelJack_Horizontal.glb
+kicad-packages3D/Display_7Segment.3dshapes/CA56-12EWA.glb
+kicad-packages3D/LED_THT.3dshapes/LED_D3.0mm.glb
+kicad-packages3D/LED_THT.3dshapes/LED_D5.0mm.glb
+kicad-packages3D/Package_DIP.3dshapes/DIP-16_W7.62mm.glb
+kicad-packages3D/Package_DIP.3dshapes/DIP-28_W7.62mm.glb
+kicad-packages3D/Package_DIP.3dshapes/DIP-8_W7.62mm.glb
+kicad-packages3D/Package_TO_SOT_THT.3dshapes/TO-220-3_Vertical.glb
+kicad-packages3D/Relay_THT.3dshapes/Relay_SPDT_SANYOU_SRD_Series_Form_C.glb
+FreeCAD-library/Computing/SingleBoardComputers/Arduino/Arduino Giga R1 Wifi/arduino_giga_r1_wifi.glb
+FreeCAD-library/Computing/SingleBoardComputers/Arduino/Arduino Nano Rev3/Nano-Rev3_0.glb
+FreeCAD-library/Electrical Parts/Motors/DC motor/Yellow_gearmotor/straight/Yellow_gearmotor_straight.glb
+FreeCAD-library/Electrical Parts/Motors/Stepper/NEMA/Old/NEMA-17_Stepper_Motor_40mm.glb
+FreeCAD-library/Electrical Parts/Servos/SG-90/Servo-sg90.glb
+FreeCAD-library/Electrical Parts/fans/fan-40x40mm.glb
+FreeCAD-library/Mechanical Parts/Bearings/608ZZ_Ball_Bearing.glb
+FreeCAD-library/Mechanical Parts/Bearings/linear_bearings/LM8uu.glb
+FreeCAD-library/Mechanical Parts/Pulleys/GT2_16T.glb
