@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Guides for agents, voice, workshop, mobile, desktop, security, robustness and scripts.
+- Web panel, desktop app, voice satellite and screen watcher translated to English.
+- Fixed script paths shown in the brain's messages.
 - 3D library: `library3d/` with a starter set of 39 models, a downloader for the complete library and its licences.
 - The status agent is now a package split by topic, and all the server agents are in English.
 - First public version of White Assistant: brain, web panel, workshop, agents, desktop app and scripts.

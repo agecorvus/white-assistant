@@ -85,6 +85,8 @@ docs/           Guides
 
 [docs/architecture.md](docs/architecture.md) follows an order from the moment you say it to the answer.
 
+Guides: [configuration](docs/configuration.md) · [agents](docs/agents.md) · [voice](docs/voice.md) · [workshop](docs/workshop.md) · [mobile](docs/mobile.md) · [desktop](docs/desktop.md) · [security](docs/security.md) · [robustness](docs/robustness.md) · [scripts](scripts/README.md)
+
 ## 3D library
 
 ![Some of the models of the library](library3d/preview.jpg)
@@ -114,9 +116,10 @@ White is used daily in a real home lab in Spanish. This repository is its Englis
 
 | Part | State |
 |---|---|
-| Brain, rules, tools, scripts | In English. A few tests are still being adapted |
-| Web panel, desktop app, agents | Working code whose texts and comments are being translated from Spanish |
-| Documentation | Being rewritten; see `docs/` |
+| Brain, rules, tools, agents, desktop app, scripts | In English |
+| Web panel | In English; translated recently, so not yet tried in every screen |
+| Documentation | In `docs/` |
+| Code layout | Some large files are still being split by topic |
 
 Expect changes while this table exists. [CHANGELOG.md](CHANGELOG.md) lists what is new.
 
