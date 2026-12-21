@@ -22,8 +22,8 @@ PARAMS = {"service_status": "service", "service_log": "service", "ping": "host",
           "restart_service": "service", "restart_container": "container", "update_app": "app",
           "terminal": "command", "change_system": "system",
           "search_package": "package", "install_package": "package", "uninstall_package": "package",
-                   "catalog_apps": "app", "install_app": "app", "turn_on_machine": "mac",
-                   "open_url": "url", "open_chrome": "url", "open_app": "app"}
+          "catalog_apps": "app", "install_app": "app", "turn_on_machine": "mac",
+          "open_url": "url", "open_chrome": "url", "open_app": "app"}
 MAC = re.compile(r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
 PACKAGE = re.compile(r"^[a-z0-9][a-z0-9+._-]{0,80}$")
 NAME = re.compile(r"^[A-Za-z0-9@._:-]{1,80}$")

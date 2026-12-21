@@ -1,6 +1,5 @@
 """Self-editing with approval (point 11)."""
 
-from white.tools import self_edit as ae
 from white.tools import approved_self_edit as aa
 
 from .test_self_edit import environment  # noqa: F401

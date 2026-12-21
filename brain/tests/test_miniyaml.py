@@ -2,7 +2,6 @@
 
 import pytest
 
-from white import miniyaml
 from white.miniyaml import ErrorYaml, load
 
 

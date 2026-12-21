@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 from white.db import BaseData
 from white.log import LogActions, pin_down_command, drop_command, add_up_ai
 
-from .conftest import do_config
 from .test_undo import mount
 
 FIELDS = {"hour", "who", "channel", "command", "action", "parameters", "result",

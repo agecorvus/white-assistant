@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from white.conversation import Conversation
 from white.spending import ControlSpending
-from white.tools import LOG, load_all_of
+from white.tools import load_all_of
 from white.main import create_app
 from white.core import White
 from white.pending_items import PendingItems

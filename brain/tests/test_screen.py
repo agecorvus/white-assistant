@@ -1,6 +1,5 @@
 """White watches the screen: local rules, hidden secrets, privacy and the API."""
 
-import pytest
 from fastapi.testclient import TestClient
 
 from white.main import create_app

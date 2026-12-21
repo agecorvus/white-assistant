@@ -9,7 +9,7 @@ from white import auth
 from white.main import create_app
 from white.telegram import Telegram
 
-from .conftest import TOKEN, do_config
+from .conftest import do_config
 
 
 @pytest.fixture

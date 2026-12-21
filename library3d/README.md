@@ -7,17 +7,17 @@ them: electronic components, motors, screws and bearings, drones, satellites and
 
 ## What there is
 
-| Library | What it has | Licence | Source |
-|---|---|---|---|
-| `kicad-packages3D` | Chips, connectors, resistors, displays, relays, sensors | CC-BY-SA 4.0 with design exception | [KiCad](https://gitlab.com/kicad/libraries/kicad-packages3D) |
-| `FreeCAD-library` | Motors, servos, boards, bearings, pulleys, profiles, screws, furniture | CC-BY 3.0, each part by its own author | [FreeCAD](https://github.com/FreeCAD/FreeCAD-library) |
-| `NASA-3D-Resources` | Satellites, rovers, rockets, space stations, tools | Free of copyright, NASA usage guidelines | [NASA](https://github.com/nasa/NASA-3D-Resources) |
-| `PX4-drones` | Drones and planes, whole and in separate parts | BSD-3 and Apache 2.0 | [PX4](https://github.com/PX4/PX4-SITL_gazebo-classic) |
+| Library | Models | Zip | What it has | Licence | Source |
+|---|---|---|---|---|---|
+| `kicad-packages3D` | 7,258 | 1.5 GB | Chips, connectors, resistors, displays, relays, sensors | CC-BY-SA 4.0 with design exception | [KiCad](https://gitlab.com/kicad/libraries/kicad-packages3D) |
+| `FreeCAD-library` | 3,073 | 750 MB | Motors, servos, boards, bearings, pulleys, profiles, screws, furniture | CC-BY 3.0, each part by its own author | [FreeCAD](https://github.com/FreeCAD/FreeCAD-library) |
+| `NASA-3D-Resources` | 599 | 1.6 GB | Satellites, rovers, rockets, space stations, tools | Free of copyright, NASA usage guidelines | [NASA](https://github.com/nasa/NASA-3D-Resources) |
+| `PX4-drones` | 85 | 27 MB | Drones and planes, whole and in separate parts | BSD-3 and Apache 2.0 | [PX4](https://github.com/PX4/PX4-SITL_gazebo-classic) |
 
 - **[`starter/`](starter/)**: a small selection of 39 models, inside this repository, to try things out.
 - **The complete library**: it is too big for git, so it is in the
   [`library3d-v1` release](https://github.com/agecorvus/white-assistant/releases/tag/library3d-v1) as zip files.
-  `index.csv`, in the same release, lists every model and the zip it is in.
+  In total: **11,015 models**, about 3.9 GB to download. `index.csv`, in the same release, lists every model and the zip it is in.
 
 ## Download it
 
