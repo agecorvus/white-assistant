@@ -1,0 +1,129 @@
+# White Assistant. Everything is configured in .env (see docs/configuration.md); this file rarely
+# needs changes.
+#
+#   docker compose up -d --build                       brain + panel, and the read-only panel
+#   docker compose --profile voice up -d --build       + microphone and speaker of the server
+#   docker compose --profile camera up -d --build      + USB camera of the server
+#
+# Ports listen on WHITE_IP_LISTEN only. Do not publish them on the internet: use a VPN such as
+# Tailscale, or put a tunnel with its own login in front of the read-only port.
+
+name: white-assistant
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "3"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  logging: *logging
+
+x-brain: &brain
+  <<: *hardening
+  image: white-brain:local
+  env_file: .env
+  user: "${WHITE_UID:-568}:${WHITE_GID:-568}"
+  tmpfs:
+    - /tmp:exec   # Kokoro (espeak) loads a library from /tmp
+
+services:
+  brain:
+    <<: *brain
+    build: ./brain
+    container_name: white-brain
+    environment:
+      WHITE_MODE: full
+      WHITE_DATA: /data
+      WHITE_VAULT: /vault
+      WHITE_VOICE: /voice
+      WHITE_WHISPER: /whisper
+      WHITE_ENCYCLOPEDIA: /encyclopedia
+      WHITE_MODELS3D: /models3d
+      WHITE_CAMERA: http://camera:8600
+    volumes:
+      - "${WHITE_DIR_DATA:-./data}:/data"
+      # The vault is read-only except for White's own folder.
+      - "${WHITE_DIR_VAULT:-./vault}:/vault:ro"
+      - "${WHITE_DIR_VAULT:-./vault}/80-White:/vault/80-White"
+      - "${WHITE_DIR_MODELS:-./models}/voice:/voice:ro"
+      - "${WHITE_DIR_MODELS:-./models}/whisper:/whisper:ro"
+      - "${WHITE_DIR_MODELS:-./models}/encyclopedia:/encyclopedia:ro"
+      - "${WHITE_DIR_MODELS:-./models}/models3d:/models3d:ro"
+      - "./panel:/app/panel:ro"
+      # Source code White can propose changes to (they are only written after your "approved").
+      - "./brain/white:/source/brain/white"
+      - "./panel:/source/panel"
+      - "./agents:/source/agents"
+      # What the panel offers in Settings -> Install on the PC.
+      - "./apps/desktop:/app/downloads/desktop:ro"
+      - "./agents/screen:/app/downloads/screen:ro"
+      - "./agents/status/windows:/app/downloads/windows_agent:ro"
+      - "${WHITE_DIR_MODELS:-./models}/usb:/app/downloads/usb:ro"
+    ports:
+      - "${WHITE_IP_LISTEN:-127.0.0.1}:${WHITE_PORT:-8700}:8700"
+    mem_limit: 1536m   # Whisper is loaded when you speak and released after 10 minutes
+    cpus: 4.0
+
+  # Same image with no tools that change anything: the only one that may go behind a tunnel.
+  query:
+    <<: *brain
+    container_name: white-query
+    depends_on:
+      - brain
+    environment:
+      WHITE_MODE: query
+      WHITE_DATA: /data
+      WHITE_VAULT: /vault
+    volumes:
+      - "${WHITE_DIR_DATA:-./data}:/data"
+      - "${WHITE_DIR_VAULT:-./vault}:/vault:ro"
+      - "./panel:/app/panel:ro"
+    ports:
+      - "${WHITE_IP_LISTEN:-127.0.0.1}:${WHITE_PORT_QUERY:-8701}:8700"
+    mem_limit: 256m
+    cpus: 0.5
+
+  # Find your devices with `arecord -l` and `aplay -l`.
+  voice:
+    <<: *hardening
+    profiles: [voice]
+    build:
+      context: .
+      dockerfile: agents/voice/Dockerfile
+    image: white-voice:local
+    container_name: white-voice
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - "${AUDIO_GID:-29}"   # `getent group audio`
+    environment:
+      WHITE_TOKEN: "${WHITE_TOKEN}"
+      WHITE_URL: http://brain:8700
+      VOICE_SIMULATE: "${VOICE_SIMULATE:-0}"
+      VOICE_MICRO: "${VOICE_MICRO:-default}"
+      VOICE_SPEAKER: "${VOICE_SPEAKER:-default}"
+      VOICE_THRESHOLD: "${VOICE_THRESHOLD:-0.012}"
+    mem_limit: 128m
+    cpus: 0.5
+
+  camera:
+    <<: *hardening
+    profiles: [camera]
+    build: ./agents/camera
+    image: white-camera:local
+    container_name: white-camera
+    devices:
+      - "${CAMERA_DEVICE:-/dev/video0}:/dev/video0"
+    group_add:
+      - "${VIDEO_GID:-44}"   # `getent group video`
+    environment:
+      WHITE_TOKEN: "${WHITE_TOKEN}"
+    mem_limit: 96m
+    cpus: 0.5

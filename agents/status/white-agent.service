@@ -1,0 +1,26 @@
+# Agente de estado de White (mini PCs con Debian, PC con Fedora).
+# Solo lee /proc, /sys y «systemctl is-active»: corre como usuario efímero,
+# sin privilegios y con prioridad baja para no molestar a los bots.
+[Unit]
+Description=White: agente de estado
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Restart=always
+RestartSec=30
+Nice=10
+DynamicUser=yes
+# El fichero de configuración es de root (600); systemd lo pasa como credencial.
+LoadCredential=agent.env:/etc/white-agent.env
+ExecStart=/usr/bin/python3 /opt/white-agent/status_agent.py --config ${CREDENTIALS_DIRECTORY}/agent.env
+ReadOnlyPaths=/var/lib/white-agent
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=64M
+CPUQuota=10%
+
+[Install]
+WantedBy=multi-user.target

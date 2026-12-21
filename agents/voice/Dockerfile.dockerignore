@@ -1,0 +1,6 @@
+# Al constructor solo le llegan estos ficheros (así el .env nunca entra en el contexto).
+*
+!apps/desktop/ear.py
+!apps/desktop/commands.py
+!agents/voice/satellite.py
+!agents/voice/test_satellite.py

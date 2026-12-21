@@ -1,0 +1,12 @@
+# White: elige el sistema del siguiente arranque del PC (%i = windows | fedora).
+# Corre como root, pero solo hace grub2-reboot / grub2-editenv con esos dos valores.
+# El agente la arranca por polkit (50-white-agente.rules); nadie más.
+[Unit]
+Description=White: siguiente arranque en %i
+
+[Service]
+Type=oneshot
+ExecStart=/opt/white-agent/choose_boot.sh %i
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes

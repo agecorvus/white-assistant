@@ -1,0 +1,8 @@
+[Desktop Entry]
+# Acceso directo para Fedora: cópialo a ~/.local/share/applications/
+Type=Application
+Name=White
+Comment=Panel de White a pantalla completa
+Exec=bash -c "$HOME/white/agents/pc/open_panel.sh"
+Icon=video-display
+Categories=Utility;

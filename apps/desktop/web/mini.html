@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>White</title>
+  <link rel="stylesheet" href="/_app/mini.css">
+  <script type="module" src="/_app/mini.js"></script>
+</head>
+<body>
+  <div id="dragging" class="pywebview-drag-region" title="Arrastra para mover"></div>
+  <canvas id="orb" aria-label="White"></canvas>
+  <div id="status" class="status">En espera</div>
+  <div id="burbuja" class="burbuja" hidden></div>
+  <form id="write" class="write" hidden>
+    <input id="text" autocomplete="off" placeholder="Escribe a White…" maxlength="2000">
+  </form>
+  <div class="buttons">
+    <button id="btn-keyboard" title="Escribir (o pulsa cualquier tecla)">⌨</button>
+    <button id="btn-panel" title="Abrir el panel">▣</button>
+    <button id="btn-silence" title="Micrófono: pulsa para silenciar">🎙</button>
+  </div>
+</body>
+</html>

@@ -1,0 +1,34 @@
+; Configuración de White en el escritorio.
+; Windows: %APPDATA%\White\desktop.ini   Linux: ~/.config/white/desktop.ini
+; El token NO va aquí: se guarda en el almacén de credenciales con --guardar-token.
+
+[white]
+# La app se actualiza sola desde White (al arrancar y cada media hora). «no» para apagarlo.
+actualizar = si
+; El cerebro en el TrueNAS (por la LAN o por Tailscale).
+url = http://192.168.1.10:8700
+; Fuera de casa (White portátil en USB): el 8700 por Cloudflare Access con la llave de seguridad.
+; Vacío hasta configurarlo en Cloudflare. Ejemplo: https://white.example.com
+url_outside =
+; Cómo te saluda: «Hola, soy White. Buenos días, Sam, ¿qué tal estás?»
+nombre = Sam
+saludar = si
+; Oír por el micrófono (faster-whisper en este PC; nada sale fuera). «no» para solo escribir.
+oido = si
+; Punto 16: toda la voz va por el TrueNAS. Con «no» (por defecto) este PC no usa
+; micrófono ni altavoces. Ponlo en «si» solo si quieres oír y hablar con este PC.
+audio_local = no
+; tiny, base, small (bueno y ligero) o medium (mejor, más lento).
+model_whisper = small
+; Micrófono: vacío = el predeterminado; o el número/name que da --probar.
+microfono =
+; Monitor para el taller (1, 2…). Vacío = el que esté libre.
+monitor_workshop =
+
+[apps]
+; «ábreme la aplicación de X»: solo lo que esté aquí (lista blanca).
+;   nombre = https://…              → ventana propia de White
+;   nombre = cmd:programa argumentos → programa del PC (sin shell)
+TrueNAS = http://192.168.1.10
+calculadora = cmd:calc.exe
+bloc de notas = cmd:notepad.exe

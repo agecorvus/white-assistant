@@ -1,0 +1,11 @@
+{
+  "name": "White",
+  "short_name": "White",
+  "lang": "es",
+  "start_url": "/",
+  "orientation": "portrait",
+  "display": "standalone",
+  "background_color": "#03060d",
+  "theme_color": "#03060d",
+  "icons": [{ "src": "icono.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

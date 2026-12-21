@@ -1,0 +1,19 @@
+# Your configuration and your data never go to the repository.
+.env
+*.env
+!*.env.example
+desktop.ini
+/data/
+/vault/
+/models/
+/backups/
+restored-*/
+logs/
+*.sqlite3*
+strongbox*.json
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

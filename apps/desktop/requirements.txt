@@ -1,0 +1,7 @@
+# App de escritorio de White (Windows 11 y Linux).
+pywebview>=5.0
+keyring>=24
+# Oído (opcional: sin esto se escribe en la mini).
+sounddevice>=0.4.6
+numpy>=1.26
+faster-whisper>=1.0

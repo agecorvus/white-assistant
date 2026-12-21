@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#03060d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>White</title>
+  <meta name="theme-color" content="#05080f">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <button id="voice-salir" class="voice-salir" type="button" aria-label="Salir del modo voz" title="Salir del modo voz (V)">✕ Salir</button>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="stamp"><span>WHITE</span></div>
+    <nav class="tabs" aria-label="Vistas">
+      <button class="tab enabled" data-view="asistente">Asistente</button>
+      <button class="tab" data-view="workshop">Taller 3D</button>
+      <button class="tab" data-view="log">Registro</button>
+      <button class="tab" data-view="settings">Ajustes</button>
+    </nav>
+    <div id="alert-mode" class="chip chip-alert" hidden>Modo consulta: solo ver y preguntar</div>
+    <div class="bar-right">
+      <div class="menu-rayas">
+        <button id="btn-menu" class="button-icon" type="button" aria-haspopup="true" aria-expanded="false"
+                title="Menú" aria-label="Menú">☰</button>
+        <div id="menu-rayas" class="menu-desplegable" hidden>
+          <button id="menu-write" type="button">✍ Escribirle a White</button>
+          <button id="menu-paneles" type="button">▤ Equipos y avisos</button>
+          <button id="menu-orb" type="button">◐ Color de la bola</button>
+          <button id="menu-data" type="button">≡ Datos del modo voz</button>
+          <button id="menu-speakers" type="button">🔊 Modo voz</button>
+          <button id="menu-screen" type="button">⛶ Pantalla completa</button>
+          <button id="menu-salir" type="button">⏻ Cerrar sesión</button>
+        </div>
+      </div>
+      <button id="chip-screen" class="chip chip-screen" type="button" hidden
+              title="White mira tu pantalla (clic para parar o volver a mirar)">👁 —</button>
+      <span id="status-white" class="status-white" role="group" aria-label="Estado de White" hidden>
+        <button type="button" data-status="on" title="Todo activo">Encendido</button>
+        <button type="button" data-status="idle" title="Modo noche: voz y vigilancia en silencio">Reposo</button>
+        <button type="button" data-status="off" title="Apagar a White (pide confirmación)">Apagado</button>
+      </span>
+      <div id="chip-spending" class="chip" title="Gasto de IA este mes">—</div>
+      <button id="btn-gestures" class="button-icon" type="button" aria-pressed="false"
+              title="Controlar el cerebro con las manos (pide la cámara)" aria-label="Gestos con la cámara">✋</button>
+      <button id="btn-camera" class="button-icon" type="button" aria-pressed="false" aria-label="Cámara del servidor" title="Cámara del servidor">📷</button>
+      <button id="btn-vision" class="button-icon" type="button" aria-pressed="false"
+              title="White ve objetos con la cámara (pide la cámara)" aria-label="Visión de objetos">👁️‍🗨️</button>
+      <button id="btn-speakers" class="button-icon" type="button" aria-pressed="false"
+              title="Conectar altavoces: modo voz (V)" aria-label="Altavoces: modo voz">🔊</button>
+      <button id="btn-screen" class="button-icon" title="Pantalla completa (F11)" aria-label="Pantalla completa">⛶</button>
+      <button id="btn-salir" class="button-icon" title="Cerrar sesión en este navegador" aria-label="Cerrar sesión">⏻</button>
+    </div>
+  </header>
+
+  <main id="view-asistente" class="grid view">
+    <section class="middle">
+      <div class="escenario">
+        <canvas id="orb" aria-label="Bola de White"></canvas>
+        <canvas id="brain" class="brain-3d" aria-label="Cerebro holográfico" hidden></canvas>
+        <div id="status-orb" class="status-orb">reposo</div>
+        <p id="last-answer" class="last-answer" aria-live="polite"></p>
+        <!-- Modo voz: datos discretos en las esquinas (solo se ven con body.modo-voz). -->
+        <div class="hud" aria-hidden="true">
+          <div class="hud-up-left"><span>WHITE</span><small>núcleo · voz <b id="hud-voice">—</b></small></div>
+          <div class="hud-up-der"><b id="hud-status">En espera</b><small id="hud-hour"></small></div>
+          <dl class="hud-data">
+            <dt>Sesión</dt><dd id="hud-session">00:00</dd>
+            <dt>Intercambios</dt><dd id="hud-exchanges">00</dd>
+            <dt>Latencia</dt><dd id="hud-latency">—</dd>
+          </dl>
+          <div class="hud-down">D oculta estos datos · V vuelve al chat</div>
+        </div>
+        <button id="hud-salir" class="button-icon hud-salir" type="button" title="Volver al chat (V)" aria-label="Salir del modo voz">🔊</button>
+        <details class="settings-orb">
+          <summary title="Color y estilo de la esfera" aria-label="Color y estilo de la esfera">◐</summary>
+          <div class="settings-body">
+            <label>Color
+              <select id="orb-color"></select>
+            </label>
+            <label>Personalizado
+              <input id="orb-color-free" type="color" value="#f2f5f8">
+            </label>
+            <label>Estilo
+              <select id="orb-style"></select>
+            </label>
+          </div>
+        </details>
+      </div>
+
+      <ol id="history" class="history" aria-live="polite"></ol>
+
+      <form id="form" class="input" autocomplete="off">
+        <input id="text" type="text" maxlength="4000"
+               placeholder="Escribe una orden… («ayuda» para ver lo que sé hacer)" aria-label="Orden para White">
+        <select id="ai-chat" class="selector-ai" aria-label="Qué IA contesta"
+                title="Qué IA contesta si ninguna orden simple lo resuelve. Auto: Haiku para lo corriente, Sonnet para lo difícil.">
+          <option value="">IA: por defecto</option>
+          <option value="auto">Auto (barata)</option>
+          <option value="gemini">Gemini · la más barata, solo charla</option>
+          <option value="quick">Haiku · rápida</option>
+          <option value="medium">Sonnet · media</option>
+          <option value="powerful">Opus · potente</option>
+        </select>
+        <button type="submit" class="button">Enviar</button>
+      </form>
+    </section>
+
+    <aside class="lateral">
+      <section class="card">
+        <h2>Equipos</h2>
+        <ul id="machines" class="listing-machines"><li class="dim">Midiendo…</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Avisos</h2>
+        <div class="row-silence">
+          <small id="silence" class="dim"></small>
+          <button id="btn-silence" class="button button-mini" type="button">Silenciar 1 h</button>
+        </div>
+        <ul id="alerts" class="listing-problems"><li class="dim">Sin avisos.</li></ul>
+      </section>
+
+      <section id="card-screen" class="card" hidden>
+        <h2>Pantalla</h2>
+        <div class="row-silence">
+          <small id="screen-status" class="dim"></small>
+          <button id="btn-screen-look" class="button button-mini" type="button">Dejar de mirar</button>
+        </div>
+        <ul id="screen-alerts" class="listing-problems"></ul>
+        <small class="dim">Solo la ventana activa, nada se guarda. Para parar: «deja de mirar mi pantalla» o Ctrl+Alt+P en el PC.</small>
+      </section>
+
+      <section class="card" id="card-lights">
+        <h2>Estado de los equipos</h2>
+        <div id="lights" class="lights" aria-live="polite"><span class="dim">Cargando…</span></div>
+      </section>
+
+      <section class="card" id="card-report">
+        <h2>Informe del día <small id="report-hour" class="dim"></small></h2>
+        <ul id="report" class="listing-problems"><li class="dim">Cargando…</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Red y agentes</h2>
+        <ul id="network" class="listing-network"><li class="dim">Cargando…</li></ul>
+        <div id="token-new" class="token-new" hidden>
+          <small>Token propio de <b id="token-machine"></b>. Cópialo ahora en AGENTE_TOKEN de su agente: no se vuelve a enseñar.</small>
+          <input id="token-value" type="text" readonly aria-label="Token nuevo del agente">
+          <button id="btn-token-hide" type="button" class="button">Ya lo he copiado</button>
+        </div>
+        <h3 class="subtarjeta">Dispositivos <span id="devices-summary" class="dim"></span></h3>
+        <ul id="devices" class="listing-tasks"><li class="dim">Ninguno visto todavía.</li></ul>
+        <details id="devices-known" class="known" hidden>
+          <summary>Conocidos</summary>
+          <ul class="listing-tasks"></ul>
+        </details>
+        <h3 class="subtarjeta">Últimas tareas</h3>
+        <ul id="tasks" class="listing-tasks"><li class="dim">Ninguna.</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Recordatorios</h2>
+        <ul id="reminders" class="listing-tasks"><li class="dim">Ninguno.</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Pendiente de confirmar</h2>
+        <ul id="pending_items" class="listing-pending-items"><li class="dim">Nada pendiente.</li></ul>
+      </section>
+
+      <section class="card">
+        <h2>Gasto de IA (mes)</h2>
+        <ul id="spending" class="listing-spending"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <main id="view-workshop" class="grid view" hidden>
+    <section class="middle">
+      <div id="bar-workshop" class="bar-workshop" role="toolbar" aria-label="Herramientas del taller"></div>
+      <div class="escenario-3d">
+        <canvas id="canvas-workshop" aria-label="Taller 3D"></canvas>
+        <div id="track" class="track" aria-live="polite"></div>
+        <div id="subtitulo" class="subtitulo" aria-live="polite"></div>
+      </div>
+      <p id="status-workshop" class="status-workshop" aria-live="off"></p>
+      <p class="help-workshop">
+        <b>Piezas:</b> arrastra para mover · R gira 90° (Q/E o Mayús+rueda, poco a poco) · Ctrl+D duplica ·
+        Supr quita la pieza o el cable elegido · Ctrl+rueda o +/− estira.
+        <b>Cables:</b> pasa por un pin (se ilumina), haz clic y luego en otro pin · Esc cancela.
+        <b>Cámara:</b> botón derecho gira · botón central (o Mayús+derecho) desplaza · rueda acerca ·
+        doble clic o F centra en la pieza
+      </p>
+    </section>
+    <aside class="lateral">
+      <section class="card">
+        <h2>Pieza elegida</h2>
+        <div id="inspector-workshop" class="inspector-workshop"></div>
+      </section>
+      <section class="card">
+        <h2>Piezas</h2>
+        <input id="search-part" class="finder-parts" type="search" autocomplete="off"
+               placeholder="Busca por nombre o por lo que hace: «distancia», «3,3 V»…" aria-label="Buscar pieza">
+        <div id="paleta" class="paleta-groups"></div>
+      </section>
+      <section class="card">
+        <h2>Biblioteca 3D</h2>
+        <form id="form-models3d" class="finder-models" autocomplete="off">
+          <input id="search-model3d" class="finder-parts" type="search" maxlength="200"
+                 placeholder="Miles de modelos: «válvula», «engranaje», «satélite», «TO-92»…" aria-label="Buscar modelo 3D">
+        </form>
+        <p id="models3d-status" class="dim"></p>
+        <ul id="models3d" class="listing-models"></ul>
+      </section>
+      <section class="card">
+        <h2>Foto o plano a 3D</h2>
+        <p class="dim">Elige una foto o un plano y se convierte en un modelo que giras, mueves y estiras.</p>
+        <select id="photo3d-mode" class="finder-parts" aria-label="Tipo de imagen">
+          <option value="relief">Foto → relieve (ciudad, terreno, objeto)</option>
+          <option value="flat">Plano → paredes (casa, pueblo)</option>
+        </select>
+        <input id="photo3d-file" type="file" accept="image/*" hidden>
+        <div class="row-buttons"><button id="btn-photo3d" class="button">Elegir imagen</button></div>
+        <p id="photo3d-status" class="dim"></p>
+      </section>
+      <section class="card">
+        <h2>Enséñame cómo se conecta</h2>
+        <div id="guides" class="paleta"></div>
+      </section>
+      <section class="card">
+        <h2>Simulación del montaje</h2>
+        <p id="verdict" class="verdict" hidden></p>
+        <ul id="problems" class="listing-problems"><li class="dim">Sin cables todavía.</li></ul>
+        <ul id="currents" class="listing-currents"></ul>
+        <div class="row-buttons">
+          <button id="btn-remove-wires" class="button">Quitar cables</button>
+          <button id="btn-drain" class="button button-peligro">Vaciar</button>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Proyectos (en Obsidian)</h2>
+        <form id="form-project" class="form-project">
+          <input id="project-name" class="finder-parts" type="text" maxlength="80" required
+                 autocomplete="off" placeholder="Nombre del proyecto" aria-label="Nombre del proyecto">
+          <input id="project-note" class="finder-parts" type="text" maxlength="500"
+                 autocomplete="off" placeholder="Qué cambia en esta versión (opcional)" aria-label="Nota de la versión">
+          <button id="btn-save-project" class="button" type="submit">Guardar versión</button>
+        </form>
+        <ul id="projects" class="listing-projects"><li class="dim">Sin proyectos guardados.</li></ul>
+        <div id="detail-project" class="detail-project" hidden>
+          <select id="versions-project" class="finder-parts" aria-label="Versión"></select>
+          <button id="btn-open-project" class="button">Abrir en el taller</button>
+          <img id="capture-project" class="capture-project" alt="Captura del proyecto" hidden>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Código Arduino</h2>
+        <p class="dim">Sketch con los pines reales de tus cables.</p>
+        <div class="row-buttons">
+          <button id="btn-code" class="button">Generar</button>
+          <button id="btn-copy-code" class="button" hidden>Copiar</button>
+          <button id="btn-lower-code" class="button" hidden>Descargar</button>
+        </div>
+        <ul id="notes-code" class="listing-problems"></ul>
+        <pre id="code" class="code" hidden></pre>
+      </section>
+      <section class="card">
+        <h2>Lista de la compra</h2>
+        <ul id="purchase" class="listing-purchase"><li class="dim">Añade piezas al taller.</li></ul>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Configuración desde el panel (robustez, 9 bis). Los cambios mandan sobre el .env. -->
+  <main id="view-settings" class="grid view" hidden>
+    <section class="middle settings">
+      <form id="form-settings" class="card form-settings" autocomplete="off">
+        <h2>Asistente</h2>
+        <label>Nombre <input id="aj-name" maxlength="20" required></label>
+        <label>Te llama <input id="aj-treatment" maxlength="30" required></label>
+        <label>Tono <select id="aj-tone"></select></label>
+        <label>Voz <select id="aj-voice"></select> <span class="dim">(se usará en la fase de voz)</span></label>
+        <label>IA por defecto <select id="aj-ai">
+          <option value="auto">Auto: Gemini o Haiku para lo corriente, Sonnet para lo difícil</option>
+          <option value="gemini">Gemini para charlar (lo de la casa, Haiku)</option>
+          <option value="quick">Siempre Haiku</option>
+          <option value="medium">Siempre Sonnet</option>
+          <option value="powerful">Siempre Opus (la más cara)</option>
+        </select></label>
+        <p class="dim">En cada mensaje puedes pedir otra: «con opus: …», «usa la rápida, …».</p>
+        <h2>Avisos</h2>
+        <label>Horas de silencio <input id="aj-silence" placeholder="23:00-08:00 (vacío = sin silencio)" maxlength="11"></label>
+        <h2>Límites de gasto (dólares)</h2>
+        <div id="aj-limits" class="limits"></div>
+        <div class="actions-settings">
+          <button type="submit" class="button">Guardar</button>
+          <button type="button" id="aj-reset" class="button button-sec">Volver a lo del .env</button>
+          <span id="aj-status" class="dim" aria-live="polite"></span>
+        </div>
+      </form>
+      <section class="card">
+        <h2>Permisos de las herramientas</h2>
+        <p class="dim">Solo se puede endurecer: desactivar, pedir confirmación o dejar solo para ti.
+          Las que confirman de serie (encender, borrar…) no se pueden aflojar.</p>
+        <div class="table-log"><table>
+          <thead><tr><th>Herramienta</th><th>Activa</th><th>Pide «sí»</th><th>Solo admin</th></tr></thead>
+          <tbody id="aj-permissions"></tbody>
+        </table></div>
+      </section>
+    </section>
+    <aside class="lateral">
+      <section class="card">
+        <h2>Cómo funciona</h2>
+        <p class="dim">Se aplica al momento, sin reiniciar. Lo que cambias aquí manda sobre el fichero .env;
+          «Volver a lo del .env» lo deshace. Las claves y tokens no se cambian desde aquí.
+          El color y el estilo de la esfera se guardan desde el botón ◐ del asistente.</p>
+        <p id="aj-cambiados" class="dim"></p>
+        <button type="button" id="aj-welcome" class="button button-sec">Ver la guía de inicio</button>
+      </section>
+      <section class="card" id="install-pc">
+        <h2>Instalar en el PC</h2>
+        <p class="dim">White en el escritorio: la bola siempre encima, le hablas y abre el taller y lo demás
+          en ventanas propias, en el monitor libre. Descomprime y haz doble clic en <b>instalar.bat</b>
+          (Windows) o ejecuta <b>instalar.sh</b> (Linux). Te pedirá el token una vez.</p>
+        <button type="button" class="button" data-download="desktop">Descargar la app de escritorio</button>
+        <button type="button" class="button button-sec" data-download="screen">Descargar el vigía de pantalla</button>
+        <button type="button" class="button button-sec" data-download="windows_agent">Descargar el agente de estado para Windows</button>
+        <button type="button" class="button button-sec" data-download="usb">Descargar White portátil (USB)</button>
+        <p id="download-status" class="dim" aria-live="polite"></p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Registro consultable (robustez, 9 bis): acciones, errores y gasto por API -->
+  <main id="view-log" class="grid view" hidden>
+    <section class="middle log">
+      <form id="filter-log" class="filters" autocomplete="off">
+        <label><input id="reg-errors" type="checkbox"> Solo errores</label>
+        <input id="reg-search" type="search" maxlength="100" placeholder="Buscar acción, quién o resultado…"
+               aria-label="Buscar en el registro">
+        <button type="submit" class="button">Buscar</button>
+      </form>
+      <div class="table-log">
+        <table>
+          <thead><tr><th>Hora</th><th>Quién</th><th>Canal</th><th>Orden</th><th>Acción</th><th>Resultado</th><th>IA</th><th></th></tr></thead>
+          <tbody id="reg-rows"></tbody>
+        </table>
+      </div>
+      <button id="reg-more" class="button button-sec" type="button" hidden>Ver más antiguas</button>
+      <h2>Últimas preguntas a la IA</h2>
+      <p class="dim">Las órdenes que resuelve una regla no salen aquí: cuestan 0.</p>
+      <div class="table-log">
+        <table>
+          <thead><tr><th>Hora</th><th>Modelo</th><th>Tokens</th><th>Coste</th><th>Pregunta (y por qué ese modelo)</th></tr></thead>
+          <tbody id="reg-ai"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <aside class="lateral">
+      <section class="card">
+        <h2>Hoy</h2>
+        <p id="reg-errors-today" class="dim">—</p>
+      </section>
+      <section class="card">
+        <h2>Gasto por API</h2>
+        <ul id="reg-spending"></ul>
+      </section>
+      <section class="card">
+        <h2>Últimos 30 días</h2>
+        <div id="reg-chart" class="chart" role="img" aria-label="Gasto diario de los últimos 30 días"></div>
+        <div id="reg-legend" class="legend"></div>
+      </section>
+    </aside>
+  </main>
+
+  <aside id="panel-gestures" class="panel-gestures" hidden aria-live="polite">
+    <div class="cab-gestures"><span class="point-camera" aria-hidden="true"></span><strong>Cámara activa</strong>
+      <button id="btn-gestures-stop" class="button button-mini" type="button">Parar</button></div>
+    <div class="visor-gestures"><video id="video-gestures" playsinline muted></video><canvas id="canvas-gestures" width="240" height="180"></canvas></div>
+    <div id="status-gestures" class="status-gestures">—</div>
+    <details class="settings-gestures"><summary>Ajustes</summary>
+      <label>Suavizado <input id="g-smoothed" type="range" min="0" max="0.9" step="0.05"></label>
+      <label>Sensibilidad de pinza <input id="g-gripper" type="range" min="0.15" max="0.6" step="0.01"></label>
+      <label>Fotogramas para confirmar <input id="g-frames" type="range" min="1" max="8" step="1"></label>
+      <label><input id="g-mirror" type="checkbox"> Invertir izquierda/derecha (modo espejo)</label>
+      <label><input id="g-slide" type="checkbox"> Deslizar cambia de visualización</label>
+    </details>
+    <p class="legend-gestures">Pinza: arrastrar · Mano abierta: girar · Puño: contraer · Dos manos: separar/juntar · Deslizar: cambiar vista. La imagen no sale de este navegador.</p>
+  </aside>
+
+  <aside id="panel-camera" class="panel-gestures panel-camera" hidden aria-live="polite">
+    <div class="cab-gestures"><span class="point-camera" aria-hidden="true"></span><strong>Cámara del servidor encendida</strong>
+      <button id="btn-camera-turn-off" class="button button-mini" type="button">Apagar</button></div>
+    <canvas id="canvas-camera" width="640" height="480"></canvas>
+    <div id="status-camera" class="status-gestures">—</div>
+    <div class="buttons-camera">
+      <button id="btn-camera-rotate" class="button button-mini" type="button">Girar 90°</button>
+      <button id="btn-camera-flip-h" class="button button-mini" type="button">Voltear ↔</button>
+      <button id="btn-camera-flip-v" class="button button-mini" type="button">Voltear ↕</button>
+      <button id="btn-camera-hands" class="button button-mini" type="button" aria-pressed="false">✋ Manos en el taller</button>
+    </div>
+    <p class="legend-gestures">Pinza: coger y mover. Dos pinzas: separar para agrandar, girar las manos para girar.</p>
+  </aside>
+
+  <aside id="panel-vision" class="panel-gestures panel-vision" hidden aria-live="polite">
+    <div class="cab-gestures"><span class="point-camera" aria-hidden="true"></span><strong>Visión activa</strong>
+      <button id="btn-vision-stop" class="button button-mini" type="button">Parar</button></div>
+    <div class="visor-gestures"><video id="video-vision" playsinline muted></video><canvas id="canvas-vision" width="240" height="180"></canvas></div>
+    <div id="status-vision" class="status-gestures">—</div>
+    <p class="legend-gestures">Pregunta «¿qué ves?» o «¿dónde está mi móvil?». La imagen no sale de este navegador ni se guarda.</p>
+  </aside>
+
+  <dialog id="dialogo-token">
+    <form id="form-token" method="dialog">
+      <h2>Acceso a White</h2>
+      <p>Pega el token de acceso (<code>WHITE_TOKEN</code> del <code>.env</code>). Se guarda solo en este navegador.</p>
+      <input id="field-token" type="password" autocomplete="off" required minlength="32" aria-label="Token">
+      <p id="error-token" class="error" hidden>Token no válido.</p>
+      <button class="button" type="submit">Entrar</button>
+    </form>
+  </dialog>
+  <!-- Modo de bienvenida (robustez, 9 bis): sale la primera vez y desde Ajustes. -->
+  <dialog id="dialogo-welcome" aria-labelledby="title-welcome">
+    <form method="dialog" class="welcome">
+      <h2 id="title-welcome">Bienvenido a White</h2>
+      <p class="dim">Esto es lo que tengo conectado y lo que falta.</p>
+      <ul id="welcome-steps" class="steps-welcome"></ul>
+      <p id="welcome-following" class="following-step"></p>
+      <button class="button" type="submit" id="welcome-ok">Entendido</button>
+    </form>
+  </dialog>
+  <div id="emergentes" class="emergentes" aria-live="assertive"></div>
+</body>
+</html>

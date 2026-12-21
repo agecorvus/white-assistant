@@ -1,0 +1,26 @@
+// White: el agente puede administrar el equipo (lo pone `install.sh ... --admin`).
+// El agente corre como el usuario dinámico «white-agente», sin privilegios; esto es lo
+// único extra que se le deja, y cada acción en el cerebro pide prueba previa y un «sí»:
+//   - instalar y quitar paquetes con PackageKit (pkcon);
+//   - reiniciar, arrancar y parar servicios de systemd.
+// Para quitarlo: sudo rm /etc/polkit-1/rules.d/52-white-agent-admin.rules
+polkit.addRule(function (action, subject) {
+    if (subject.user !== "white-agente") {
+        return polkit.Result.NOT_HANDLED;
+    }
+    var paquetes = [
+        "org.freedesktop.packagekit.package-install",
+        "org.freedesktop.packagekit.package-remove",
+        "org.freedesktop.packagekit.system-sources-refresh"
+    ];
+    if (paquetes.indexOf(action.id) >= 0) {
+        return polkit.Result.YES;
+    }
+    if (action.id === "org.freedesktop.systemd1.manage-units") {
+        var verbo = action.lookup("verb");
+        if (verbo === "restart" || verbo === "start" || verbo === "stop") {
+            return polkit.Result.YES;
+        }
+    }
+    return polkit.Result.NOT_HANDLED;
+});
