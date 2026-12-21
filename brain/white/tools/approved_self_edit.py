@@ -21,7 +21,7 @@ from .base import Result, tool
 
 # Files that, if changed, change how the house is protected.
 PROTECTED = {"strongbox.py", "spending.py", "core.py", "fleet.py", "config.py", "log.py",
-              "undo.py", "self_edit.py", "approved_self_edit.py", "limits.py", "auth.py"}
+              "undo.py", "self_edit.py", "approved_self_edit.py", "limits.py", "auth.py", "agent_auth.py"}
 
 
 def _protected(path: str) -> bool:

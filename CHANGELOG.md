@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The web server is split by topic: `main.py` only builds the app, `startup.py` starts White and `routes/` has the API.
 - Guides for agents, voice, workshop, mobile, desktop, security, robustness and scripts.
 - Web panel, desktop app, voice satellite and screen watcher translated to English.
 - Fixed script paths shown in the brain's messages.
