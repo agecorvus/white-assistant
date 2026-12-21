@@ -15,93 +15,19 @@ tells what had already been done and when it will retry; see `ai_status.py`.
 from __future__ import annotations
 
 import json
-import re
-import urllib.error
-import urllib.request
 
 from . import mask
 from . import injection
 from .savings import module_util, needs_tools
-from .ai_choice import MODELS, NAMES, Choice, choose
+from .ai_choice import MODELS, Choice, choose
+from .ai_gemini import Gemini
+from .ai_prompt import TONES_PROMPT, WITHOUT_TOOLS, cap_chat, prompt_system
 from .ai_status import StatusAI, classify, text_wait
-from .core import Answer
+from .answer import Answer
 from .log import add_up_ai
 from .long_tasks import prompt_resume
 
 MAX_ROUNDS = 5  # cap of tool round trips per message
-# Chat without tools: cap of answer tokens (about 150 words) unless detail is asked for.
-CAP_CHAT = 350
-_ASKS_DETAIL = re.compile(r"\b(details?|detailed|in depth|step by step|extensive\w*|long|at length|"
-                           r"everything you know|with examples|complete|full)\b", re.IGNORECASE)
-WITHOUT_TOOLS = (" You have no tools in this message: answer directly and briefly (one to three "
-                    "sentences, about 80 words at most, unless detail is asked for). If something in the house had to be checked or "
-                    "changed, ask the user to say it more specifically. What White spends on AI is known by "
-                    'a rule: if asked about spending or tokens, tell the user to ask "how much did that '
-                    'cost?" or "how much have I spent this month?".')
-
-
-def cap_chat(text: str, maximum: int) -> int:
-    """Answer tokens for a question without tools."""
-    return maximum if _ASKS_DETAIL.search(text) else min(maximum, CAP_CHAT)
-URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-
-
-def messages_gemini(messages: list[dict]) -> list[dict]:
-    """History in Gemini's format: role user/model and the text in "parts"."""
-    output: list[dict] = []
-    for m in messages:
-        if not isinstance(m.get("content"), str):
-            continue  # tool blocks: Gemini does not need them to chat
-        role = "user" if m["role"] == "user" else "model"
-        if output and output[-1]["role"] == role:
-            output[-1]["parts"][0]["text"] += "\n" + m["content"]
-        else:
-            output.append({"role": role, "parts": [{"text": m["content"]}]})
-    while output and output[0]["role"] != "user":
-        output.pop(0)
-    return output
-
-
-TONES_PROMPT = {
-    "serious": "Sober, professional tone.",
-    "humor": "Friendly tone, with a short touch of humor now and then.",
-    "white": (
-        "Personality: a film-style AI butler. "
-        "Efficient and competent, serious in manner, but with fine dry irony and light, "
-        "affectionate sarcasm (never hurtful, never humiliating). Talk to the user "
-        "with familiarity and wit, without lectures. Now and then (not always) you "
-        'kindly disagree with opinions, tastes or doubtful plans ("are you sure? I would see it like this...") '
-        "and then help anyway. One short jab per answer at most, and none if the "
-        "matter is serious or urgent, or the user is stressed. Irony never makes you skip "
-        'confirmations, reveal secrets or question a "no"; about actions on machines or '
-        "security you are clear and direct. If the user says something dangerous or harmful to themselves, drop the "
-        "sarcasm and warn them seriously."),
-}
-
-
-def prompt_system(cfg) -> str:
-    tone = TONES_PROMPT.get(cfg.tone, TONES_PROMPT["white"])
-    return (
-        f"You are {cfg.name}, the user's personal assistant. You call them \"{cfg.treatment}\". "
-        "You always speak English. Short answers: one to three sentences, unless detail is asked for. "
-        f"{tone} "
-        "You use the tools to know things about their machines and services; do not make data up. "
-        "If a tool says it needs confirmation, do NOT take it as done: say what you are going to "
-        'do and that it is waiting for a "yes". Never ask for or repeat passwords. '
-        "If you cannot do something yet, say so clearly. "
-        "Workshop: NEVER refuse an assembly or a simulation because a part is missing from the catalog: call "
-        "simulate_assembly anyway (what is missing becomes a generic block with its name) and start assembling. "
-        "If asked for a part that is not in the catalog (check with catalog_parts), you can add it "
-        "with save_part from its public pinout and datasheet, always giving the source; "
-        'it enters as "not verified" and you must tell the user. Assemblies are saved in Obsidian with save_project '
-        "and reopened with open_project (list them with list_projects). "
-        "Machines: for data about a machine use ask_agent; for something that changes it (restarting a service "
-        'or container) or that goes to "all", first dry_run_agent_task and, if the dry run goes well, '
-        "run_agent_task (asks for confirmation). The remote terminal (agent_terminal) only if the user "
-        "expressly asks for it. If an agent does not answer, say so once and do not insist. "
-        "Alerts have a priority (urgent, important, informative); in quiet hours only "
-        "the urgent ones interrupt. For the trading bots use bot_report."
-    )
 
 
 def _with_cache_at_the_end(messages: list[dict]) -> list[dict]:
@@ -125,7 +51,7 @@ def _with_cache_at_the_end(messages: list[dict]) -> list[dict]:
     return messages[:-1] + [last]
 
 
-class Orchestrator:
+class Orchestrator(Gemini):
     def __init__(self, cfg, spending, client=None, status: StatusAI | None = None):
         self.cfg = cfg
         self.spending = spending
@@ -162,62 +88,6 @@ class Orchestrator:
             output_config={"effort": self.cfg.claude_effort},
             **extra,
         )
-
-    def _post_gemini(self, url: str, body: dict) -> dict:
-        """HTTP call to Gemini (separate so that tests can replace it).
-        The key goes in a header, not in the URL, so it does not end up in logs."""
-        request = urllib.request.Request(
-            url, data=json.dumps(mask.mask_data(body)).encode(), method="POST",
-            headers={"Content-Type": "application/json", "x-goog-api-key": self.cfg.gemini_key})
-        with urllib.request.urlopen(request, timeout=30) as r:  # noqa: S310 - fixed Google URL
-            return json.loads(r.read())
-
-    def _gemini(self, text: str, white, who: str, channel: str, choice: Choice,
-                good: bool = False) -> Answer | None:
-        """Answers with Gemini (without tools). None if it cannot: then Claude answers.
-        `good`: hard question, with Gemini Flash (GEMINI_MODEL_GOOD) instead of Lite."""
-        aut = self.spending.authorize("gemini")
-        if not aut.allowed:
-            return None
-        model = self.cfg.gemini_model_good if good else self.cfg.gemini_model
-        messages = messages_gemini(white.conversation.for_claude())
-        if not messages or messages[-1]["role"] != "user":
-            messages.append({"role": "user", "parts": [{"text": text}]})
-        system = prompt_system(self.cfg) + WITHOUT_TOOLS
-        if channel == "voice":
-            system += (' Voice channel: if the user gives an order and it is carried out, answer only "[silence]"; '
-                        "speak only if they ask something, there is an error or a confirmation is missing. "
-                        "Never read out URLs, IPs or technical data.")
-        generation: dict = {"maxOutputTokens": cap_chat(text, aut.max_tokens)}
-        if "lite" not in model:
-            # Flash thinks by default (hundreds of paid tokens that eat the cap); with "low" it
-            # answers small talk just as well.
-            generation["thinkingConfig"] = {"thinkingLevel": "low"}
-        body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": messages,
-                  "generationConfig": generation}
-        try:
-            r = self._post_gemini(URL_GEMINI.format(model=model), body)
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
-            code = getattr(e, "code", None)
-            white.log.note("failure_ai", who, channel, {"provider": "gemini", "code": code},
-                                   f"Gemini did not answer ({type(e).__name__}); Claude answers", ok=False)
-            return None
-        usage = r.get("usageMetadata") or {}
-        input = int(usage.get("promptTokenCount") or 0)
-        output = int(usage.get("candidatesTokenCount") or 0) + int(usage.get("thoughtsTokenCount") or 0)
-        reason = f"gemini ({choice.reason}): {text[:80]}"
-        cost = self.spending.record("gemini", model, input, output, reason)
-        add_up_ai("gemini", cost)
-        candidates = r.get("candidates") or []
-        portions = (candidates[0].get("content") or {}).get("parts") or [] if candidates else []
-        final = " ".join(p.get("text", "") for p in portions if not p.get("thought")).strip()
-        if not final:
-            return None  # blocked by its filter or empty: better let Claude answer
-        if candidates[0].get("finishReason") == "MAX_TOKENS":
-            final += " (answer cut by the token limit)"
-        name = "Gemini Flash (hard, cheap)" if good else NAMES["gemini"]
-        data = {"ai": {"level": "gemini", "model": model, "name": name, "reason": choice.reason}}
-        return Answer(final, "gemini", input + output, cost, aut.alert or "", [], data)
 
     def _jot(self, answer, model: str, reason: str) -> tuple[int, float]:
         u = answer.usage
@@ -412,3 +282,6 @@ class Orchestrator:
                  if cut("too many tool round trips") else "")
         return Answer("I have gone round in circles with this." + extra + " Could you ask me in another way?",
                          "claude", tokens, cost, alert, pending_items, data)
+
+
+__all__ = ["Orchestrator", "TONES_PROMPT", "prompt_system"]

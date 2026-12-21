@@ -74,6 +74,9 @@ _THEMES = {
 }
 
 
+_THEMES["models3d"] = _THEMES["assembly"] = _THEMES["workshop"]
+
+
 def module_util(module: str, text: str) -> bool:
     """False if the tool is about a subject the message does not even mention."""
     theme = module.rsplit(".", 1)[-1]

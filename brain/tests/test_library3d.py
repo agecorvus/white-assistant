@@ -136,7 +136,7 @@ def test_commands_of_size_and_turn(tmp_path, db):
 
 def test_create_model3d_rejects_code_dangerous(tmp_path, db):
     from types import SimpleNamespace
-    from white.tools.workshop import create_model3d
+    from white.tools.models3d import create_model3d
     ctx = SimpleNamespace(library3d=object(), cfg=SimpleNamespace(dir_data=tmp_path))
     r = create_model3d(ctx, {"name": "x", "code": "import os\nresultado = 1"})
     assert not r.ok and "import" in r.text

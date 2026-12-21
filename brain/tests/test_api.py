@@ -210,7 +210,7 @@ def test_open_tab_by_voice(client):
 
 
 def test_simulate_assembly_generic_resolves_parts():
-    from white.tools.workshop import simulate_assembly
+    from white.tools.assembly import simulate_assembly
     r = simulate_assembly(None, {"title": "Car", "steps": [
         {"part": "esp32", "text": "The brain."}, {"part": "un servo", "name": "the address", "text": "Rotates."},
         {"part": "xyzinexistente", "text": "nothing"}]})
@@ -220,7 +220,7 @@ def test_simulate_assembly_generic_resolves_parts():
 
 
 def test_simulate_assembly_accepts_parts_outside_the_catalog():
-    from white.tools.workshop import simulate_assembly
+    from white.tools.assembly import simulate_assembly
     r = simulate_assembly(None, {"title": "Flipper", "steps": [
         {"part": "Flipper Zero", "text": "The main board."}, {"part": "esp32", "text": "The wifi module."}]})
     assert r.ok
@@ -245,6 +245,6 @@ def test_generic_simulation_is_not_caught_by_part_or_guide_rules():
 
 
 def test_budget_accepts_parts_outside_the_catalog():
-    from white.tools.workshop import budget_assembly
+    from white.tools.assembly import budget_assembly
     r = budget_assembly(None, {"parts": ["zorglub cuantico xq7"]})
     assert r.ok and r.data["purchase"]
