@@ -73,7 +73,6 @@ _verif = {"fingerprint": None, "changes": 0, "last_change": None, "reason": "", 
 def _note_voice(fingerprint: str, reason: str = "") -> str:
     """Notes the voice used. If it differs from the previous one (e.g. ElevenLabs drops to Piper), it warns in the log."""
     import logging
-    import time
     previous = _verif["fingerprint"]
     _verif["phrases"] += 1
     if previous is not None and previous != fingerprint:
@@ -254,7 +253,7 @@ _spending_eleven = {"day": "", "n": 0}
 
 def _budget_eleven(n: int) -> bool:
     """Daily cap of new characters for ElevenLabs (ELEVENLABS_CHARACTERS_DAY, 0 = no cap, the default)."""
-    import os, time
+    import os
     cap = int(os.environ.get("ELEVENLABS_CHARACTERS_DAY", "0") or 0)
     today = time.strftime("%Y-%m-%d")
     if _spending_eleven["day"] != today:
@@ -268,7 +267,6 @@ def _budget_eleven(n: int) -> bool:
 def _piper(text: str) -> bytes:
     """Local voice without ElevenLabs (when the daily cap is used up)."""
     global _eleven_down_until
-    import time
     previous = _eleven_down_until
     _eleven_down_until = time.time() + 1
     try:
@@ -283,7 +281,6 @@ def synthesize(text: str) -> bytes:
     if not text:
         raise WithoutVoice("Empty text")
     global _eleven_down_until
-    import time
     eleven = uses_elevenlabs() and time.time() >= _eleven_down_until
     fingerprint = (_fingerprint_eleven() if eleven else "p") + ":"   # voice and model are part of the key: another voice does not reuse old audio
     key = hashlib.sha256((fingerprint + text).encode()).hexdigest()

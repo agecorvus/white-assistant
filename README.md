@@ -119,7 +119,7 @@ White is used daily in a real home lab in Spanish. This repository is its Englis
 | Brain, rules, tools, agents, desktop app, scripts | In English |
 | Web panel | In English; translated recently, so not yet tried in every screen |
 | Documentation | In `docs/` |
-| Code layout | Some large files are still being split by topic |
+| Code layout | Python split by topic; a few large panel files (JavaScript and CSS) are still to be split |
 
 Expect changes while this table exists. [CHANGELOG.md](CHANGELOG.md) lists what is new.
 
