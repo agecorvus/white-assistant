@@ -63,7 +63,7 @@ NOTES = [
     rule("forget_fact", r"^forget (this|that|it)$|^forget (?P<q>that .+)$"
                         r"|^forget (the (one|fact)|what i said|what you know) about (?P<q2>.+)$",
          lambda ctx, m: _forget_fact(ctx, m)),
-    rule("save_in_strongbox", r"^(save|write down|note|memorize|store) (the|my|a|this) (password|passcode|key|credential)\b",
+    rule("save_in_strongbox", r"^(save|write down|note|memorize|store) (the|my|a|this) (\w+ )?(password|passcode|key|credential)\b",
          _save_in_strongbox),
     rule("jot", r"^((write|jot|note) (this |that )?down|(make|take) a note|note)\b", _jot),
     rule("daily", r"^diary\b", _diary),

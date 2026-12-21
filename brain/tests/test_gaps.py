@@ -10,7 +10,7 @@ from .test_tools import do_white
 
 def test_missing_says_kind_and_how():
     r = missing("I can't turn on the TV", "hardware", "a smart plug")
-    assert not r.ok and r.text == "I can't turn on the TV. Hardware missing: a smart plug."
+    assert not r.ok and r.text == "I can't turn on the TV. Hardware is missing: a smart plug."
     assert r.data["missing"] == {"kind": "hardware", "what": "I can't turn on the TV", "how": "a smart plug"}
 
 

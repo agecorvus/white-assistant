@@ -46,7 +46,7 @@ RULES: list[Rule] = [
 
 # "Simulate how a rover is assembled": that is for the AI and its `simulate_assembly` tool,
 # not for the rules about a single part or a guide.
-_SIMULATE = re.compile(r"\b(simulate|simulation|assembly|how (is|are|do i|do you) (a |an |the )?.*\b(assembled?|built|build))\b"
+_SIMULATE = re.compile(r"\b(simulate|simulation|assembly|how (is|are|do i|do you|a|an|the) .*\b(assembled?|built|build))\b"
                        r"|\b(assemble|build)\b.*\b(simulation|step by step)\b")
 
 

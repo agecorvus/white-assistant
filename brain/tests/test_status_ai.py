@@ -85,7 +85,7 @@ def test_without_connection_answers_light_shade_and_warns(tmp_path, db):
     j, fake, status = mount(tmp_path, db, [APIConnectionError()])
     r = j.message("explain something that needs AI", "panel")
     assert r.via == "without_ai"
-    assert "internet" in r.text and "30 s" in r.text and "simple commands" in r.text
+    assert "internet" in r.text and "30 s" in r.text and "Simple orders" in r.text
     alerts = j.all_of_the_alerts()
     assert any(a["machine"] == "white · AI" and a["priority"] == "important" for a in alerts)
     assert j.log.latest()[0]["action"] == "failure_ai"
@@ -130,7 +130,7 @@ def test_failure_halfway_says_what_was_done(tmp_path, db):
         APITimeoutError(),
     ])
     r = j.message("check the time and then more things", "panel")
-    assert "already done: dat" in r.text and "I stopped" in r.text
+    assert "already done: dat" in r.text and "without repeating" in r.text
 
 
 def test_error_400_does_not_open_the_breaker(tmp_path, db):

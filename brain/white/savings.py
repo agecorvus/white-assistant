@@ -16,24 +16,27 @@ from .rules import normalize
 
 # Words that give away that something has to be looked at or touched (stems).
 _OF_THE_HOME = re.compile(
-    r"\b("
+    r"\b(?:("
     # machines, network and agents
-    r"machine|truenas|nas|pihole|minipc|mini pc|pc|computer|server|service|container|docker|app|apps|"
-    r"disks?|drive|pool|snapshot of|copy|backup|network|wifi|router|ip|device|agent|terminal|"
-    r"temperature of|cpu|ram|memory of|update|restart|reboot|turn|switch|shut|suspend|start|stop|"
-    r"bots?|trading|alerts?|tasks?|log|"
+    r"machine|truenas|pihole|minipc|mini pc|computer|server|service|container|docker|"
+    r"disks?|drive|pool|snapshot of|copy|backup|network|wifi|router|device|agent|terminal|"
+    r"temperature of|cpu|ram|memory of|update|restart|reboot|suspend|"
+    r"bots?|trading|alerts?|tasks?|"
     # workshop and projects
-    r"workshop|parts?|arduino|esp32|nano|uno|sensor|led|resistor|servo|motor|breadboard|wire|wiring|"
-    r"circuit|assembl|build|car|robot|drone|pins?|projects?|code for|program for|simulat|"
+    r"workshop|arduino|esp32|sensor|resistor|servo|motor|breadboard|wire|wiring|"
+    r"circuit|assembl|build|robot|drone|projects?|code for|program for|simulat|"
     # memory, notes and diary
-    r"notes?|vault|obsidian|write down|save|search|weekly summary|remember|remind|"
+    r"notes?|vault|obsidian|write down|search|weekly summary|remember|remind|"
     r"calendar|agenda|e-?mail|"
     # White itself
-    r"spending|budget|settings|configure|strongbox|resume|do it|make|put|set|remove|delete|open|show|"
-    r"history|conversation|time|date|what day|screen|"
+    r"spending|budget|settings|configure|strongbox|resume|remove|delete|"
+    r"history|conversation|what day|screen|"
     # alarms, alerts and times ("wake me up at 7", "in 10 minutes")
     r"alarm|wake|schedule|timer|stopwatch|tomorrow|tonight|this afternoon|this evening"
-    r")\w*",
+    r")\w*"
+    # Short words that only count whole ("app" is not "apply", "car" is not "carefully").
+    r"|(?:nas|pc|app|apps|ip|ips|turn|switch|shut|start|stop|log|logs|part|parts|nano|uno|leds?|car|pins?|"
+    r"save|do it|make|put|set|open|show|time|date)\b)",
 )
 # A bare time ("7:15", "at 8", "in 10 minutes") is an order even if it does not say what.
 _HOUR = re.compile(r"\b\d{1,2}:\d{2}\b|\bat \d|\bin \d+ (?:min|hour|sec)")
@@ -43,7 +46,7 @@ def is_followup(text: str, prior: str = "") -> bool:
     """True if it is a short sentence answering what White just asked or offered
     ("Tomorrow at 7:15", "yes, that one", "the second"). Without tools the cheap AI
     makes up that it did it, so these sentences always go with tools."""
-    if not prior or len(text.split()) > 8:
+    if not prior or len(text.split()) > 6:
         return False
     return "?" in prior[-200:] or bool(_OF_THE_HOME.search(normalize(prior)))
 

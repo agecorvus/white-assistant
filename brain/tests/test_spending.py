@@ -24,7 +24,7 @@ def test_model_unknown_account_how_the_more_expensive(cfg, db, clock):
 
 def test_record_sum_day_and_month(cfg, db, clock):
     g = ControlSpending(cfg, db, clock)
-    g.record("claude", "claude-haiku-5-5", 1_000_000, 0)  # 0,10 $
+    g.record("claude", "claude-haiku-5-5", 1_000_000, 0)  # $0.10
     g.record("claude", "claude-haiku-5-5", 1_000_000, 0)
     assert g.spent("claude", "day") == pytest.approx(0.20)
     assert g.spent("claude", "month") == pytest.approx(0.20)
@@ -33,7 +33,7 @@ def test_record_sum_day_and_month(cfg, db, clock):
 
 def test_new_day_resets_the_daily_but_not_the_monthly(cfg, db, clock):
     g = ControlSpending(cfg, db, clock)
-    g.record("claude", "claude-sonnet-5-5", 100_000, 0)  # 0,20 $
+    g.record("claude", "claude-sonnet-5-5", 100_000, 0)  # $0.20
     clock.now = datetime(2026, 12, 5, 9, 0, tzinfo=ZoneInfo("Europe/Madrid"))
     assert g.spent("claude", "day") == 0
     assert g.spent("claude", "month") == pytest.approx(0.20)
@@ -54,7 +54,7 @@ def test_trims_tokens_by_request(cfg, db, clock):
 
 def test_alert_at_80_percent_of_the_daily_limit(cfg, db, clock):
     g = ControlSpending(cfg, db, clock)
-    g.record("claude", "claude-opus-5-5", 0, 42_000)  # 0,84 $ de 1 $
+    g.record("claude", "claude-opus-5-5", 0, 42_000)  # $0.84 of $1
     a = g.authorize("claude")
     assert a.allowed
     assert "today" in a.alert
@@ -62,7 +62,7 @@ def test_alert_at_80_percent_of_the_daily_limit(cfg, db, clock):
 
 def test_blocks_when_the_daily_limit_is_exceeded(cfg, db, clock):
     g = ControlSpending(cfg, db, clock)
-    g.record("claude", "claude-opus-5-5", 0, 50_000)  # 1,00 $
+    g.record("claude", "claude-opus-5-5", 0, 50_000)  # $1.00
     a = g.authorize("claude")
     assert not a.allowed
     assert "Daily" in a.reason
@@ -74,7 +74,7 @@ def test_blocks_when_the_monthly_limit_is_exceeded(tmp_path, db, clock):
         limits={p: Limits(daily=100.0, monthly=2.0) for p in ("claude", "gemini", "gpt")},
     )
     g = ControlSpending(cfg, db, clock)
-    g.record("claude", "claude-opus-5-5", 0, 100_000)  # 2,00 $
+    g.record("claude", "claude-opus-5-5", 0, 100_000)  # $2.00
     a = g.authorize("claude")
     assert not a.allowed
     assert "Monthly" in a.reason
@@ -84,7 +84,7 @@ def test_summary_text(cfg, db, clock):
     g = ControlSpending(cfg, db, clock)
     g.record("claude", "claude-opus-5-5", 0, 50_000)
     text = g.summary_text()
-    assert "Claude: 1.00 $ de 10.00 $" in text
+    assert "Claude: $1.00 of $10.00" in text
     assert "Gemini: not configured" in text
 
 
@@ -111,7 +111,7 @@ def test_alerts_at_80_and_lock_per_provider(tmp_path, db, clock):
     cfg = do_config(tmp_path, claude_key="k", gemini_key="g")
     g = ControlSpending(cfg, db, clock)
     assert g.alerts() == []
-    g.record("claude", "claude-opus-5-5", 0, 42_000)   # 0,84 $ de 1 $ → 80 %
+    g.record("claude", "claude-opus-5-5", 0, 42_000)   # $0.84 of $1 -> 80%
     av = g.alerts()
     assert [a["machine"] for a in av] == ["IA Claude"] and "today" in av[0]["message"]
     g.record("claude", "claude-opus-5-5", 0, 10_000)   # goes over 100%

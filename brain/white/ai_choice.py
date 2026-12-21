@@ -53,7 +53,7 @@ _HARD = re.compile(
 _HARD_SOFT = re.compile(
     r"\b(explain\w*|why|compar\w*|analy[sz]e\w*|calculat\w*|reason\w*|investigat\w*|"
     r"write (?:me )?an?|draft\w*|summari[sz]e\w*|translat\w*)\b")
-SHORT = 60   # characters: below this, "why" or "explain" are not enough for medium
+SHORT = 50   # characters: below this, "why" or "explain" are not enough for medium
 LONG = 280  # characters: a question this long usually carries context to think about
 
 _LEVEL_REQUESTED = {

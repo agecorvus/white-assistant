@@ -77,7 +77,7 @@ def test_alerts_of_bots():
     inf = {"extra": [
         {"name": "bot-trading", "status": "ok", "errors": ["timeout", {"message": "API down"}], "age_s": 30},
         {"name": "backtest", "status": "ok", "age_s": 7300},
-        {"name": "rapido", "status": "ok", "age_s": 400, "each_s": 60},
+        {"name": "fast", "status": "ok", "age_s": 400, "each_s": 60},
     ]}
     texts = [a["message"] for a in compute_alerts(inf)]
     assert "bot-trading: 2 error(s); latest: API down" in texts
@@ -98,7 +98,7 @@ def say(c, text):
 
 def test_api_and_commands(client):
     bot = {"name": "bot-trading", "status": "ok", "mode": "paper", "active": ["BTC", "ETH"],
-           "latest_operaciones": [{"hour": "2026-12-05T10:15:00+01:00", "active": "BTC", "side": "purchase",
+           "latest_operations": [{"hour": "2026-12-05T10:15:00+01:00", "active": "BTC", "side": "purchase",
                                     "result_pct": 1.2}],
            "errors": [], "age_s": 20}
     inf = {"machine": "pihole", "report": {"services": [{"name": "ssh", "status": "failed"}], "extra": [bot]}}
@@ -125,5 +125,5 @@ def test_api_and_commands(client):
 
     r = say(client, "how is the trading bot doing?")
     assert r["via"] == "rule:bots"
-    assert "bot-trading (pihole): ok, paper mode" in r["text"] and "10:15 BTC buy +1.20%" in r["text"]
+    assert "bot-trading (pihole): ok, paper mode" in r["text"] and "10:15 BTC purchase +1.20%" in r["text"]
     assert "No errors" in r["text"]

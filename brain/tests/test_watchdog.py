@@ -23,7 +23,7 @@ def test_service_down_is_urgent(tmp_path):
     r = write(tmp_path, services={"query": {"ok": False, "since": "2026-12-05T19:40:00+01:00",
                                                    "error": "ConnectionRefusedError"}})
     a = alerts(r, NOW)
-    assert a[0]["priority"] == "urgent" and "the query panel has not answered since 19:40" in a[0]["message"]
+    assert a[0]["priority"] == "urgent" and "The read-only panel has not answered since 19:40" in a[0]["message"]
 
 
 def test_down_sweep_and_restart(tmp_path):
@@ -34,7 +34,7 @@ def test_down_sweep_and_restart(tmp_path):
     texts = [x["message"] for x in alerts(r, NOW)]
     assert "White's brain was down from 03:10 to 03:25" in texts
     assert len([t for t in texts if "was down" in t]) == 1   # the one from 4 days ago is gone
-    assert any("restarted the brain at 19:30" in t for t in texts)
+    assert any("restarted brain at 19:30" in t for t in texts)
 
 
 def test_watchdog_stopped(tmp_path):

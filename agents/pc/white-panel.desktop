@@ -1,8 +1,8 @@
 [Desktop Entry]
-# Acceso directo para Fedora: cópialo a ~/.local/share/applications/
+# Shortcut for Linux desktops: copy it to ~/.local/share/applications/
 Type=Application
 Name=White
-Comment=Panel de White a pantalla completa
+Comment=White's panel in full screen
 Exec=bash -c "$HOME/white/agents/pc/open_panel.sh"
 Icon=video-display
 Categories=Utility;

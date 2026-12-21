@@ -22,6 +22,6 @@ def test_prompt_white_keeps_safety():
 
 
 def test_other_tones_continue_equal():
-    assert "sober" in prompt_system(_cfg("serious"))
+    assert "Sober" in prompt_system(_cfg("serious"))
     assert "humor" in prompt_system(_cfg("humor"))
     assert set(TONES_PROMPT) == {"serious", "humor", "white"}

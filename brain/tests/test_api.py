@@ -100,7 +100,7 @@ def test_log_queryable(client):
     assert isinstance(d["spending_days"], list)
     only = client.get("/api/log?errors=true", headers=HEADER).json()["actions"]
     assert only and all(not a["ok"] for a in only)
-    wanted = client.get("/api/log?q=mute", headers=HEADER).json()["actions"]
+    wanted = client.get("/api/log?q=silence", headers=HEADER).json()["actions"]
     assert [a["action"] for a in wanted] == ["silence_alerts"]
     first = d["actions"][0]["id"]
     before = client.get(f"/api/log?before={first}", headers=HEADER).json()["actions"]

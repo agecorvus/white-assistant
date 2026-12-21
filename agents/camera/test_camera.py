@@ -1,4 +1,4 @@
-"""Pruebas del servicio de cámara con una «cámara» de mentira (biblioteca estándar)."""
+"""Tests of the camera service with a fake camera (standard library)."""
 
 import sys
 import threading
@@ -11,9 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import camera  # noqa: E402
 
-PHOTO = b"\xff\xd8hola\xff\xd9"
+PHOTO = b"\xff\xd8hello\xff\xd9"
 FAKE = [sys.executable, "-c",
-         "import sys,time\nwhile True:\n sys.stdout.buffer.write(b'\\xff\\xd8hola\\xff\\xd9');"
+         "import sys,time\nwhile True:\n sys.stdout.buffer.write(b'\\xff\\xd8hello\\xff\\xd9');"
          "sys.stdout.flush();time.sleep(0.02)"]
 
 
@@ -41,7 +41,7 @@ class Tests(unittest.TestCase):
                 ask("/turn_on", "POST", "other")
             self.assertEqual(e.exception.code, 401)
             self.assertFalse(c.lit())
-            with self.assertRaises(urllib.error.HTTPError) as e:   # apagada: no hay imagen
+            with self.assertRaises(urllib.error.HTTPError) as e:   # off: there is no image
                 ask("/photo.jpg")
             self.assertEqual(e.exception.code, 503)
             ask("/turn_on", "POST")

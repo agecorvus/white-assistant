@@ -245,7 +245,7 @@ class Projects:
             mod = circuits.MODELS.get(p["kind"])
             lines.append(f"| {id_} | {mod.name if mod else p['kind']} | {'yes' if mod and mod.verified else 'no'} |")
         lines += ["", "## Connections", ""]
-        lines += [f"- `{a}` → `{b}`" for a, b, *_ in m["wires"]] or ["- (no wires)"]
+        lines += [f"- `{a}` -> `{b}`" for a, b, *_ in m["wires"]] or ["- (no wires)"]
         if v.get("problems"):
             lines += ["", "## Simulation", ""]
             lines += [f"- [{p['level']}] {p['message']}" for p in v["problems"]]

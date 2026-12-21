@@ -1,14 +1,18 @@
-"""Agente de White para Windows: informa y, si se autoriza, hace tareas.
+"""White agent for Windows: it reports and, if you authorise it, does tasks.
 
-Solo biblioteca estándar de Python 3. Manda al cerebro CPU, RAM, discos y tiempo
-encendido cada INTERVALO segundos. No instala nada ni cambia nada en el equipo.
+Python 3 standard library only. Every INTERVAL seconds it sends the brain CPU, RAM, disks and
+uptime. It installs nothing and changes nothing on the machine by itself.
 
-Configuración (fichero KEY=valor, ver agente.env.example en esta carpeta):
-  WHITE_URL, AGENTE_TOKEN, EQUIPO, DISCOS=C:\\, INTERVALO=120
-  TAREAS=1 (atiende tareas), ACCIONES=lista, APPS=nombre=ruta;...,
-  DOMINIOS=dominio,dominio (páginas que puede abrir abrir_url/abrir_chrome; vacío = ninguna),
-  TALLER_URL=(opcional, por defecto WHITE_URL), CHROME=ruta de chrome.exe (opcional), TERMINAL=1 (PowerShell, además autorizada en el panel)
-Probar sin enviar:  python agente_windows.py --config agente.env --mostrar
+It is a single file on purpose: the brain serves it whole and the agent replaces itself with the
+new version after checking its SHA-256 (see update()).
+
+Configuration (KEY=value file, see agent.env.example in this folder):
+  WHITE_URL, AGENT_TOKEN, MACHINE, DISKS=C:\\, INTERVAL=120
+  TASKS=1 (does tasks), ACTIONS=list, APPS=name=path;...,
+  DOMAINS=domain,domain (pages open_url/open_chrome may open; empty = none),
+  WORKSHOP_URL=(optional, WHITE_URL by default), CHROME=path of chrome.exe (optional),
+  TERMINAL=1 (PowerShell; it must be authorised in the panel too), SELF_UPDATE=0 (never update)
+Try it without sending anything:  python windows_agent.py --config agent.env --show
 """
 from __future__ import annotations
 
@@ -29,8 +33,8 @@ import urllib.request
 
 VERSION = "4-windows"
 
-# Misma lista cerrada que el cerebro (brain/white/flota.py). Lo que no esté aquí
-# y en ACCIONES= del fichero de configuración, no se hace.
+# Same closed list as the brain (brain/white/fleet.py). Whatever is not here and in ACTIONS= of the
+# configuration file is not done.
 READING = ("disk_space", "ping")
 CHANGE = ("turn_off_machine", "restart_machine", "suspend_machine", "lock_machine", "open_app", "open_url", "open_workshop", "open_chrome",
           "change_system",
@@ -39,13 +43,13 @@ ALL_OF = READING + CHANGE + ("terminal",)
 HOST = re.compile(r"^[A-Za-z0-9.-]{1,80}$")
 NAME = re.compile(r"^[A-Za-z0-9@._:-]{1,80}$")
 MAX_OUTPUT = 4000
-PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,60}$")   # nunca empieza por «-»
-WAIT_POWER = 10   # s entre contestar al cerebro y apagar/reiniciar
+PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,60}$")   # never starts with "-"
+WAIT_POWER = 10   # s between answering the brain and turning off/restarting
 
 
 def read_config(path: str) -> dict:
     cfg = {}
-    with open(path, encoding="utf-8-sig") as f:   # el Bloc de notas añade BOM
+    with open(path, encoding="utf-8-sig") as f:   # Notepad adds a BOM
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
@@ -63,7 +67,7 @@ class _Memory(ctypes.Structure):
 
 
 def _times_cpu() -> tuple[int, int]:
-    """(total, inactivo) de GetSystemTimes; el tiempo de núcleo incluye el inactivo."""
+    """(total, idle) from GetSystemTimes; the kernel time includes the idle time."""
     ft = [ctypes.c_ulonglong() for _ in range(3)]
     ctypes.windll.kernel32.GetSystemTimes(*[ctypes.byref(x) for x in ft])
     inactive, core, user = (x.value for x in ft)
@@ -92,7 +96,7 @@ def measure_disks(units: list[str]) -> list[dict]:
         try:
             d = shutil.disk_usage(u)
         except OSError:
-            res.append({"point": u, "error": "no existe"})
+            res.append({"point": u, "error": "does not exist"})
             continue
         res.append({"point": u, "total_gb": round(d.total / 1e9, 1), "free_gb": round(d.free / 1e9, 1),
                     "usage_pct": round(100 * d.used / d.total, 1) if d.total else 0})
@@ -115,7 +119,7 @@ def listing(text: str) -> list[str]:
 
 
 def permitted(cfg: dict) -> list[str]:
-    """Acciones que este equipo acepta. Sin TAREAS=1 no acepta ninguna."""
+    """Actions this machine accepts. Without TASKS=1 it accepts none."""
     if cfg.get("TASKS") != "1":
         return []
     requested_items = listing(cfg.get("ACTIONS", "")) or list(READING)
@@ -126,7 +130,7 @@ def permitted(cfg: dict) -> list[str]:
 
 
 def apps(cfg: dict) -> dict:
-    """APPS=nombre=ruta;nombre2=ruta2: solo se abre lo que está en esta lista."""
+    """APPS=name=path;name2=path2: only what is on this list is opened."""
     res = {}
     for par in cfg.get("APPS", "").split(";"):
         n, _, path = par.partition("=")
@@ -136,26 +140,26 @@ def apps(cfg: dict) -> dict:
 
 
 def domains(cfg: dict) -> list[str]:
-    """DOMINIOS=a.com,b.org: solo se abren páginas de estos dominios (y sus subdominios)."""
+    """DOMAINS=a.com,b.org: only pages of these domains (and their subdomains) are opened."""
     return [d.lower().lstrip(".") for d in listing(cfg.get("DOMAINS", "")) if HOST.match(d.strip().lstrip("."))]
 
 
 def url_allowed(url: str, allowed: list[str]) -> str:
-    """Vacío si la URL vale; si no, el motivo. http/https, sin credenciales ni saltos de línea."""
+    """Empty if the URL is fine; otherwise, the reason. http/https, no credentials or line breaks."""
     from urllib.parse import urlsplit
     if len(url) > 500 or any(c in url for c in "\r\n\x00 \t"):
-        return "La URL debe ser una sola línea de hasta 500 caracteres, sin espacios"
+        return "The URL must be a single line of up to 500 characters, without spaces"
     try:
         portions = urlsplit(url)
         host = (portions.hostname or "").lower()
     except ValueError:
-        return "URL no válida"
+        return "Invalid URL"
     if portions.scheme not in ("http", "https") or not host:
-        return "Solo se abren direcciones http o https"
+        return "Only http or https addresses are opened"
     if portions.username is not None or portions.password is not None or "@" in portions.netloc:
-        return "La URL no puede llevar usuario ni contraseña"
+        return "The URL can't carry a username or a password"
     if not any(host == d or host.endswith("." + d) for d in allowed):
-        return f"«{host}» no está en DOMINIOS de este equipo ({', '.join(allowed) or 'vacía'})"
+        return f"\"{host}\" is not in this machine's DOMAINS ({', '.join(allowed) or 'empty'})"
     return ""
 
 
@@ -175,7 +179,7 @@ def path_chrome(cfg: dict) -> str:
 
 
 def _monitors() -> list[tuple[int, int, int, int]]:
-    """Monitores de Windows como (x, y, ancho, alto); el principal primero."""
+    """Windows monitors as (x, y, width, height); the main one first."""
     try:
         import ctypes
         from ctypes import wintypes
@@ -194,19 +198,19 @@ def _monitors() -> list[tuple[int, int, int, int]]:
 
 
 def _open_app(url: str, monitor: int) -> tuple[bool, str]:
-    """Abre la URL como aplicación a pantalla completa (Edge o Chrome) en el monitor pedido (1 = principal)."""
+    """Opens the URL as a full-screen app (Edge or Chrome) on the requested monitor (1 = main)."""
     base = [os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"),
             os.environ.get("ProgramFiles", r"C:\Program Files")]
     paths = [os.path.join(b, "Microsoft", "Edge", "Application", "msedge.exe") for b in base]
     paths += [os.path.join(b, "Google", "Chrome", "Application", "chrome.exe") for b in base]
     exe = next((r for r in paths if os.path.exists(r)), None)
     if not exe:
-        return False, "no hay Edge ni Chrome"
+        return False, "there is no Edge or Chrome"
     profile = os.path.join(os.environ.get("LOCALAPPDATA", "."), "WhitePanel" if monitor == 1 else f"WhitePanel{monitor}")
     command = [exe, f"--app={url}", f"--user-data-dir={profile}"]
     mons = _monitors()
     if monitor > 1 and len(mons) < monitor:
-        return False, f"Solo hay {len(mons)} monitor(es)"
+        return False, f"There are only {len(mons)} monitor(s)"
     if mons and monitor >= 1:
         x, y, _w, _h = mons[monitor - 1]
         command += [f"--window-position={x + 50},{y + 50}", "--start-fullscreen"]
@@ -216,17 +220,17 @@ def _open_app(url: str, monitor: int) -> tuple[bool, str]:
         subprocess.Popen(command, creationflags=0x08000000)
     except OSError as exc:
         return False, str(exc)
-    return True, f"Abierto en pantalla completa (monitor {monitor}): {url}"
+    return True, f"Opened in full screen (monitor {monitor}): {url}"
 
 
 def _open_web(cfg: dict, action: str, url: str, trial: bool, params: dict | None = None) -> tuple[bool, str]:
-    """abrir_url (navegador predeterminado), abrir_taller y abrir_chrome. La URL del taller es la del
-    propio cerebro (WHITE_URL), así que se acepta aunque no esté en DOMINIOS."""
+    """open_url (default browser), open_workshop and open_chrome. The workshop URL is the brain's own
+    (WHITE_URL), so it is accepted even if it is not in DOMAINS."""
     if action == "open_workshop":
         url = url_workshop(cfg)
         reason = url_allowed(url, [urlsplit_host(url)])
         view = str((params or {}).get("view", "workshop")).lower()
-        url += "/#" + (view if view in ("asistente", "workshop", "log", "settings", "camera") else "workshop")
+        url += "/#" + (view if view in ("assistant", "workshop", "log", "settings", "camera") else "workshop")
     else:
         reason = url_allowed(url, domains(cfg))
     if reason:
@@ -234,31 +238,31 @@ def _open_web(cfg: dict, action: str, url: str, trial: bool, params: dict | None
     if action == "open_chrome":
         chrome = path_chrome(cfg)
         if trial:
-            return True, f"Haría: abrir {url} en Chrome ({chrome})"
+            return True, f"I would do: open {url} in Chrome ({chrome})"
         try:
             subprocess.Popen([chrome, "--new-window", url], creationflags=0x08000000)
         except OSError as exc:
-            return False, f"No pude abrir Chrome: {exc}"
-        return True, f"Abierto en Chrome: {url}"
+            return False, f"I couldn't open Chrome: {exc}"
+        return True, f"Opened in Chrome: {url}"
     if trial:
-        return True, f"Haría: abrir {url}"
+        return True, f"I would do: open {url}"
     if action == "open_workshop":
         try:
             monitor = max(1, int((params or {}).get("monitor", 1)))
         except (TypeError, ValueError):
             monitor = 1
         ok, text = _open_app(_with_ticket(cfg, url), monitor)
-        # El ticket es de un solo uso, pero no lo dejamos en el texto que vuelve al cerebro.
+        # The ticket is single-use, but we don't leave it in the text that goes back to the brain.
         text = re.sub(r"\?ticket=[\w-]+", "", text)
         if ok or "monitor" in text:
             return ok, text
     import webbrowser
-    return (True, f"Abierto: {url}") if webbrowser.open(url) else (False, "No pude abrir el navegador")
+    return (True, f"Opened: {url}") if webbrowser.open(url) else (False, "I couldn't open the browser")
 
 
 def _with_ticket(cfg: dict, url: str) -> str:
-    """Añade ?ticket=… a la URL del panel: el perfil de la ventana está vacío y así entra sin
-    pedir el token. Si el cerebro no lo da, se abre igual (el panel pedirá el token)."""
+    """Adds ?ticket=... to the panel URL: the window's profile is empty and this way it gets in without
+    asking for the token. If the brain gives none, it opens anyway (the panel will ask for the token)."""
     try:
         ticket = _request(cfg, "/api/agents/ticket", {}, 5).get("ticket", "")
     except (urllib.error.URLError, OSError, ValueError):
@@ -281,23 +285,23 @@ def urlsplit_host(url: str) -> str:
 def _run(command: list[str], wait: int = 30) -> tuple[bool, str]:
     try:
         r = subprocess.run(command, capture_output=True, text=True, timeout=wait,
-                           errors="replace", creationflags=0x08000000)  # sin ventana
+                           errors="replace", creationflags=0x08000000)  # no window
     except subprocess.TimeoutExpired:
-        return False, f"Tardó más de {wait} s"
+        return False, f"It took more than {wait} s"
     except OSError as exc:
         return False, str(exc)
     return r.returncode == 0, ((r.stdout or "") + (r.stderr or "")).strip()[:MAX_OUTPUT]
 
 
 def _package(install: bool, name: str, trial: bool) -> tuple[bool, str]:
-    """Programas con winget, con la cuenta del usuario. En prueba solo se enseña qué se haría.
-    Si winget no sabe cuál es (hay varios), lo dice y no instala ninguno."""
+    """Programs with winget, under the user's account. In a trial it only shows what it would do.
+    If winget is not sure which one it is (several match), it says so and installs none."""
     if not PACKAGE.match(name):
-        return False, "Nombre de programa no válido"
+        return False, "Invalid program name"
     base = [name, "--accept-source-agreements", "--disable-interactivity"]
     if trial:
         ok, output = _run(["winget", "show" if install else "list", *base], 90)
-        return ok, f"Haría: {'install' if install else 'remove'} «{name}» en este PC con winget.\n{output}"[:MAX_OUTPUT]
+        return ok, f"I would do: {'install' if install else 'remove'} \"{name}\" on this PC with winget.\n{output}"[:MAX_OUTPUT]
     if install:
         return _run(["winget", "install", *base, "--source", "winget", "--silent",
                           "--accept-package-agreements"], 900)
@@ -309,15 +313,15 @@ def do_task(cfg: dict, task: dict) -> tuple[bool, str]:
     params = task.get("params") if isinstance(task.get("params"), dict) else {}
     trial = bool(task.get("trial"))
     if action not in permitted(cfg):
-        return False, f"Este equipo no permite «{action}» (ACCIONES={','.join(permitted(cfg))})"
+        return False, f"This machine does not allow \"{action}\" (ACTIONS={','.join(permitted(cfg))})"
     if action == "disk_space":
-        return True, "; ".join(f"{d['point']}: {d['free_gb']} GB libres de {d['total_gb']} ({d['usage_pct']} %)"
+        return True, "; ".join(f"{d['point']}: {d['free_gb']} GB free of {d['total_gb']} ({d['usage_pct']}%)"
                                if "total_gb" in d else f"{d['point']}: {d['error']}"
                                for d in measure_disks(listing(cfg.get("DISKS", "C:\\"))))
     if action == "ping":
         host = str(params.get("host", ""))
         if not HOST.match(host):
-            return False, "Host no válido"
+            return False, "Invalid host"
         return _run(["ping", "-n", "3", "-w", "2000", host], 20)
     if action in ("install_package", "uninstall_package"):
         return _package(action == "install_package", str(params.get("package", "")).strip(), trial)
@@ -325,49 +329,49 @@ def do_task(cfg: dict, task: dict) -> tuple[bool, str]:
         name = str(params.get("app", "")).lower()
         path = apps(cfg).get(name)
         if not path:
-            return False, f"«{name}» no está en la lista APPS de este equipo ({', '.join(apps(cfg)) or 'vacía'})"
+            return False, f"\"{name}\" is not in this machine's APPS list ({', '.join(apps(cfg)) or 'empty'})"
         if trial:
-            return True, f"Haría: abrir {path}"
+            return True, f"I would do: open {path}"
         try:
             os.startfile(path)  # type: ignore[attr-defined]
         except OSError as exc:
             return False, str(exc)
-        return True, f"Abierto {name}"
+        return True, f"Opened {name}"
     if action in ("open_url", "open_workshop", "open_chrome"):
         return _open_web(cfg, action, str(params.get("url", "")).strip(), trial, params)
     if action == "terminal":
         command = str(params.get("command", ""))
         if not command or len(command) > 500 or "\n" in command:
-            return False, "Orden no válida"
+            return False, "Invalid command"
         if trial:
-            return True, f"Haría en PowerShell: {command}"
+            return True, f"I would do in PowerShell: {command}"
         return _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", command], 60)
     if action == "lock_machine":
         if trial:
-            return True, "Haría: bloquear la sesión"
+            return True, "I would do: lock the session"
         ok = bool(ctypes.windll.user32.LockWorkStation())
-        return ok, "Sesión bloqueada" if ok else "No pude bloquear (¿no hay sesión iniciada?)"
+        return ok, "Session locked" if ok else "I couldn't lock it (is nobody logged in?)"
     if action == "change_system":
         return change_system(str(params.get("system", "")).lower(), trial)
-    # Energía: contesta al cerebro y actúa pasados unos segundos.
+    # Power: answers the brain first and acts a few seconds later.
     command = {"turn_off_machine": ["shutdown", "/s", "/t", str(WAIT_POWER)],
              "restart_machine": ["shutdown", "/r", "/t", str(WAIT_POWER)],
              "suspend_machine": ["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"]}[action]
     if trial:
-        return True, "Haría: " + " ".join(command)
+        return True, "I would do: " + " ".join(command)
     ok, text = _run(command, 15)
-    return ok, text or f"Hecho en {WAIT_POWER} s"
+    return ok, text or f"Done in {WAIT_POWER} s"
 
 
 def change_system(system: str, trial: bool) -> tuple[bool, str]:
-    """Reinicia en Fedora solo la próxima vez (bcdedit /set {fwbootmgr} bootsequence)."""
+    """Restarts into Fedora just for the next boot (bcdedit /set {fwbootmgr} bootsequence)."""
     if system == "windows":
-        return True, "Ya estás en Windows; no hago nada"
+        return True, "You are already in Windows; nothing to do"
     if system != "fedora":
-        return False, "Sistema no válido (puede ser: windows, fedora)"
+        return False, "Invalid system (it can be: windows, fedora)"
     ok, text = _run(["bcdedit", "/enum", "firmware"], 15)
     if not ok:
-        return False, "No pude leer las entradas de arranque (¿el agente va como administrador?)"
+        return False, "I couldn't read the boot entries (is the agent running as administrator?)"
     guid = None
     for block in re.split(r"\r?\n\r?\n", text):
         if "fedora" in block.lower():
@@ -377,14 +381,14 @@ def change_system(system: str, trial: bool) -> tuple[bool, str]:
                 guid = m.group(1)
                 break
     if not guid:
-        return False, "No encuentro la entrada de Fedora en el arranque UEFI"
+        return False, "I can't find the Fedora entry in the UEFI boot menu"
     if trial:
-        return True, f"Haría: bootsequence {guid} y reiniciar"
+        return True, f"I would do: bootsequence {guid} and restart"
     ok, text = _run(["bcdedit", "/set", "{fwbootmgr}", "bootsequence", guid], 15)
     if not ok:
-        return False, f"No pude fijar el arranque: {text}"
+        return False, f"I couldn't set the boot entry: {text}"
     ok, text = _run(["shutdown", "/r", "/t", str(WAIT_POWER)], 15)
-    return ok, text or f"Reiniciando en Fedora en {WAIT_POWER} s"
+    return ok, text or f"Restarting into Fedora in {WAIT_POWER} s"
 
 
 def _request(cfg: dict, path: str, body: dict | None = None, wait: int = 15) -> dict:
@@ -403,16 +407,16 @@ def attend(cfg: dict, tasks: list) -> None:
             continue
         try:
             ok, output = do_task(cfg, t)
-        except Exception as exc:  # una tarea rota no tumba el agente
-            ok, output = False, f"Error en el agente: {exc}"
+        except Exception as exc:  # a broken task does not bring the agent down
+            ok, output = False, f"Error in the agent: {exc}"
         try:
             _request(cfg, f"/api/agents/tasks/{int(t['id'])}/result", {"ok": ok, "output": output})
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            print(f"No he podido devolver la tarea {t['id']}: {exc}", file=sys.stderr)
+            print(f"I couldn't return task {t['id']}: {exc}", file=sys.stderr)
 
 
 def wait_for_tasks(cfg: dict, seconds: float) -> None:
-    """Sondeo largo: el cerebro retiene la petición hasta que hay una tarea (llega en <1 s)."""
+    """Long poll: the brain holds the request until there is a task (it arrives in <1 s)."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
         t0 = time.monotonic()
@@ -420,7 +424,7 @@ def wait_for_tasks(cfg: dict, seconds: float) -> None:
         try:
             attend(cfg, _request(cfg, f"/api/agents/tasks?wait={wait}", wait=15 + wait).get("tasks"))
         except urllib.error.HTTPError as exc:
-            if exc.code in (401, 403):  # token común: no le da tareas
+            if exc.code in (401, 403):  # shared token: the brain gives it no tasks
                 time.sleep(max(0.0, end - time.monotonic()))
                 return
         except (urllib.error.URLError, OSError, ValueError):
@@ -429,11 +433,11 @@ def wait_for_tasks(cfg: dict, seconds: float) -> None:
             time.sleep(min(5.0, max(0.0, end - time.monotonic())))
 
 
-def update(cfg: dict, yo: Path) -> bool:
-    """Se actualiza solo: pide al cerebro la última versión y, si es distinta y válida, sustituye este fichero.
-    Devuelve True si lo ha cambiado (el bucle principal detecta el cambio y se reinicia).
-    Deja copia en .bak; si lo nuevo no compila o no coincide con su huella, no toca nada."""
-    if cfg.get("AUTOACTUALIZAR", "1") != "1":
+def update(cfg: dict, me: Path) -> bool:
+    """Updates itself: asks the brain for the latest version and, if it is different and valid, replaces this file.
+    Returns True if it changed it (the main loop notices and restarts).
+    Leaves a copy in .bak; if the new code does not compile or does not match its hash, it touches nothing."""
+    if cfg.get("SELF_UPDATE", "1") != "1":
         return False
     try:
         r = _request(cfg, "/api/agents/software/windows")
@@ -443,18 +447,18 @@ def update(cfg: dict, yo: Path) -> bool:
     if not isinstance(code, str) or not isinstance(fingerprint, str):
         return False
     data = code.encode("utf-8")
-    if hashlib.sha256(data).hexdigest() != fingerprint or hashlib.sha256(yo.read_bytes()).hexdigest() == fingerprint:
+    if hashlib.sha256(data).hexdigest() != fingerprint or hashlib.sha256(me.read_bytes()).hexdigest() == fingerprint:
         return False
     if f'VERSION = "{r.get("version")}"' not in code or "def main()" not in code:
         return False
     try:
-        compile(code, "windows_agent.py", "exec")           # que al menos sea Python válido
+        compile(code, "windows_agent.py", "exec")           # it must at least be valid Python
     except SyntaxError:
         return False
-    new = yo.with_suffix(".new")
+    new = me.with_suffix(".new")
     new.write_bytes(data)
-    shutil.copy2(yo, yo.with_suffix(".bak"))
-    os.replace(new, yo)
+    shutil.copy2(me, me.with_suffix(".bak"))
+    os.replace(new, me)
     return True
 
 
@@ -465,9 +469,9 @@ def send(cfg: dict, inf: dict) -> dict:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Agente de estado de White (Windows)")
+    ap = argparse.ArgumentParser(description="White status agent (Windows)")
     ap.add_argument("--config", required=True)
-    ap.add_argument("--show", action="store_true", help="imprimir el informe sin enviarlo")
+    ap.add_argument("--show", action="store_true", help="print the report without sending it")
     args = ap.parse_args()
     cfg = read_config(args.config)
     if args.show:
@@ -475,24 +479,24 @@ def main() -> int:
         return 0
     for key in ("MACHINE", "AGENT_TOKEN"):
         if not cfg.get(key):
-            print(f"Falta {key} en {args.config}", file=sys.stderr)
+            print(f"{key} is missing in {args.config}", file=sys.stderr)
             return 2
     interval = max(30, int(cfg.get("INTERVAL", "120")))
-    yo = Path(__file__).resolve()
-    stamp = yo.stat().st_mtime
+    me = Path(__file__).resolve()
+    stamp = me.stat().st_mtime
     next_up = 0.0
     while True:
-        if time.monotonic() >= next_up:       # busca versión nueva en el cerebro, como mucho cada 10 min
+        if time.monotonic() >= next_up:       # looks for a new version in the brain, at most every 10 min
             next_up = time.monotonic() + 600
-            update(cfg, yo)
-        if yo.stat().st_mtime != stamp:       # la app de White ha dejado una versión nueva: arrancarla
-            subprocess.Popen([sys.executable, str(yo), *sys.argv[1:]])
+            update(cfg, me)
+        if me.stat().st_mtime != stamp:       # the White app has left a new version: start it
+            subprocess.Popen([sys.executable, str(me), *sys.argv[1:]])
             return 0
         try:
             r = send(cfg, report(cfg))
             attend(cfg, r.get("tasks"))
         except (urllib.error.URLError, OSError, ValueError) as exc:
-            print(f"No he podido enviar el informe: {exc}", file=sys.stderr)
+            print(f"I couldn't send the report: {exc}", file=sys.stderr)
         if cfg.get("TASKS") == "1":
             wait_for_tasks(cfg, interval)
         else:

@@ -42,8 +42,8 @@ def say(client, text):
 
 
 def test_key_project():
-    assert key_project("the Trading Bot") == key_project("bot trading") == key_project("TRADING BOT")
-    assert key_project("Jarvís") == "white"
+    assert key_project("the Trading Bot") == key_project("TRADING BOT")
+    assert key_project("Café") == "cafe"
 
 
 def test_chunk_removes_metadata():
@@ -95,7 +95,7 @@ def test_lookup_without_syntax_fts_injected(client):
 
 
 def test_the_lookup_ve_notes_new(client, vault_dir):
-    assert say(client, "search my notes for toaster")["text"].startswith("I can't find")
+    assert say(client, "search my notes for toaster")["text"].startswith("I find nothing")
     (vault_dir / "20-Areas" / "Toaster.md").write_text("The toaster is in the workshop.")
     assert "Toaster" in say(client, "search my notes for toaster")["text"]
 

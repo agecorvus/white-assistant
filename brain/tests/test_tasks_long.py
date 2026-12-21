@@ -48,7 +48,7 @@ def test_resume_with_the_ai_still_down(tmp_path, db):
     j, fake, _ = mount(tmp_path, db, [answer([usage("u1", "date_time")], "tool_use"), APIConnectionError()])
     j.message("check the time and prepare a summary", "panel")
     r = j.message("continue with the previous task", "panel")
-    assert r.via == "without_ai" and "noted" in r.text
+    assert r.via == "without_ai" and "try again" in r.text
     assert j.long_tasks.interrupted() is not None
 
 

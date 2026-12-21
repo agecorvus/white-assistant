@@ -162,7 +162,8 @@ SELECTED = [
                           r"|^(?P<v>shrink|reduce|enlarge|grow)( " + _IT + r")?( (?P<m2>a lot|a bit|a little))?$", _size),
     rule("workshop_size_n", r"^make (it|this|that|the (part|model)) (?P<n>twice|double|triple|half|\d+ times)"
                             r"( as)?( the size| smaller| small| bigger| big| larger| large)?$", _size_n),
-    rule("workshop_delete", r"^(delete|erase|remove) (this|that|the) (part|board|model)( from the workshop)?$",
+    rule("workshop_delete", r"^((delete|erase) (this|that|the) part|(delete|erase|remove) (this|that|the) (board|model))( from the workshop)?$"
+                            r"|^remove (this|that|the) part from the workshop$",
          _exploded("exploded", "delete")),
     rule("workshop_rotate", r"^(rotate|turn|spin)( " + _IT + r")?( by)? (?P<g>\d{1,3})( degrees?)?"
                             r"( to the (?P<s>left|right))?$", _rotate),
@@ -183,13 +184,16 @@ EXPLODED = [
     rule("exploded", r"^(take (it|this|that|(the|my) \w+) apart|disassemble|exploded view|explode|separate (it|this) into (pieces|parts))"
                      r"( (it|this|that)| (of )?(the|this|that) .+)?$", _exploded("exploded", "explode")),
     # Only with known names of parts, so as not to steal orders of the house ("remove the light").
-    rule("exploded_portion", r"^(?P<v>remove|take off|take out|hide|focus on|isolate|show me only|show only) "
-                             r"(?P<x>(this|that) (piece|bit)|((the|its) )?" + _PORTIONS + r")( (of|on|in|from|that) .*)?$", _portion),
+    rule("exploded_portion", r"^(?P<v>remove|take off|take out|hide|focus( on)?|isolate|show me only|show only) "
+                             r"(?P<x>(this|that) (piece|bit|part)|((the|its) )?" + _PORTIONS + r")( (of|on|in|from|that) .*)?$", _portion),
 ]
 
 MODELS = [
     rule("model3d", r"^(search( for)?|find( me)?|show me|put|bring( me)?|get( me)?|look for) (a |an |the )?(3d )?models?"
                     r"( in 3d)?( of| for)?( a| an| the)? (?P<x>.+)$",
+         lambda ctx, m: use(ctx, "search_model3d", "model3d", {"what": m["x"]})),
+    # "search for a valve model"
+    rule("model3d", r"^(search( for)?|find( me)?|look for|get( me)?) (a |an |the )?(?P<x>.+?) (3d )?models?( in 3d)?$",
          lambda ctx, m: use(ctx, "search_model3d", "model3d", {"what": m["x"]})),
 ]
 

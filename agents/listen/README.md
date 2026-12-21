@@ -1,13 +1,15 @@
-# Escucha mínima (White apagado)
+# Minimal listener (while White is off)
 
-Con White apagado solo corre esto: oye el micrófono y espera la palabra **«White»** (openWakeWord). «Enciéndete» / «White, enciéndete» queda solo como respaldo mientras no exista el modelo «White»; mientras tanto también sirve el pulsador (`--ya`) o el texto.
-Arranca en **simulación** (no toca el cerebro) hasta que se pase `--real`.
+When White is off, only this program runs. It listens to the microphone and waits for the wake word
+**"White"** (openWakeWord). "Wake up" / "White, wake up" is a fallback while you have no trained
+model; the button (`--now`) and text mode (`--text`) work without any model.
+
+It starts in **simulation** (it does not touch the brain) until you pass `--real`.
 
 ```bash
-echo "White" | python3 wake_listener.py --texto          # simulación
-python3 wake_listener.py --config listen.env --real --ya            # pulsador real
+echo "White" | python3 wake_listener.py --text                 # simulation
+python3 wake_listener.py --config listen.env --real --now      # real button
 ```
 
-`listen.env` (permisos 600, fuera del repo): `LISTEN_URL`, `LISTEN_TOKEN`,
-`LISTEN_MODEL` (modelo openWakeWord; «White» puede requerir entrenarlo).
-Más en [docs/states.md](../../docs/states.md).
+`listen.env` (mode 600, never committed) holds `LISTEN_URL`, `LISTEN_TOKEN` and `LISTEN_MODEL`.
+See [docs/architecture.md](../../docs/architecture.md) for how the on/idle/off states work.

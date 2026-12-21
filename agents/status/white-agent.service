@@ -1,8 +1,8 @@
-# Agente de estado de White (mini PCs con Debian, PC con Fedora).
-# Solo lee /proc, /sys y «systemctl is-active»: corre como usuario efímero,
-# sin privilegios y con prioridad baja para no molestar a los bots.
+# White status agent (Debian or Fedora machines).
+# It only reads /proc, /sys and "systemctl is-active": it runs as an ephemeral user,
+# unprivileged and at low priority so that it never disturbs anything else.
 [Unit]
-Description=White: agente de estado
+Description=White status agent
 After=network-online.target
 Wants=network-online.target
 
@@ -10,10 +10,12 @@ Wants=network-online.target
 Restart=always
 RestartSec=30
 Nice=10
+# The polkit rules (pc/ and admin/) refer to this user by name.
 DynamicUser=yes
-# El fichero de configuración es de root (600); systemd lo pasa como credencial.
+User=white-agent
+# The configuration file belongs to root (600); systemd passes it as a credential.
 LoadCredential=agent.env:/etc/white-agent.env
-ExecStart=/usr/bin/python3 /opt/white-agent/status_agent.py --config ${CREDENTIALS_DIRECTORY}/agent.env
+ExecStart=/usr/bin/python3 -B /opt/white-agent/status_agent.py --config ${CREDENTIALS_DIRECTORY}/agent.env
 ReadOnlyPaths=/var/lib/white-agent
 ProtectSystem=strict
 ProtectHome=yes

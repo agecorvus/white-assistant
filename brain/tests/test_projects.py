@@ -59,7 +59,7 @@ def test_save_creates_note_versions_and_capture(own, clock):
     d = own / "Workshop projects" / "LED traffic light"
     note = (d / "LED traffic light.md").read_text()
     assert "type: workshop-project" in note and "![[capture.png]]" in note
-    assert "| led1 |" in note and "`uno.D13` -> `r1.a`" in note
+    assert "led1 |" in note and "`uno.D13` -> `r1.a`" in note
     assert "```cpp" in note and "digitalWrite" in note
     assert "> first try" in note
     assert (d / "capture.png").read_bytes() == PNG

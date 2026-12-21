@@ -35,4 +35,4 @@ def forget_fact(ctx, params) -> Result:
     n, texts = ctx.facts.forget(str(params.get("what") or ""))
     if not n:
         return Result("I found nothing to forget.", ok=False)
-    return Result(f"Olvidado ({n}): " + "; ".join(texts))
+    return Result(f"Forgotten ({n}): " + "; ".join(texts))

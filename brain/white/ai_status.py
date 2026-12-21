@@ -85,7 +85,7 @@ class StatusAI:
         e = self._read()
         if not e:
             return 0
-        missing = (datetime.fromisoformat(e["proximo"]) - self.clock()).total_seconds()
+        missing = (datetime.fromisoformat(e["next"]) - self.clock()).total_seconds()
         return max(0, int(missing + 0.999))
 
     def failure(self, reason: str) -> int:
@@ -95,7 +95,7 @@ class StatusAI:
         e["failures"] += 1
         wait = min(WAIT_INITIAL_S * 2 ** (e["failures"] - 1), WAIT_MAXIMUM_S)
         e["reason"] = reason
-        e["proximo"] = (now + timedelta(seconds=wait)).isoformat(timespec="seconds")
+        e["next"] = (now + timedelta(seconds=wait)).isoformat(timespec="seconds")
         self._save(e)
         return wait
 

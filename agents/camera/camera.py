@@ -1,10 +1,10 @@
-"""Servicio de la cámara USB del servidor. Solo lo usa el cerebro, por la red interna de Docker.
+"""Service for the server's USB camera. Only the brain uses it, over Docker's internal network.
 
-Arranca apagada. Encendida, `v4l2-ctl` le pide MJPEG a la cámara y aquí solo se guarda el
-**último** fotograma, en memoria: nada se graba ni se escribe en disco. Si nadie pide imagen
-durante APAGAR_TRAS segundos, se apaga sola.
+It starts switched off. When on, `v4l2-ctl` asks the camera for MJPEG and only the **latest** frame
+is kept, in memory: nothing is recorded or written to disk. If nobody asks for an image for
+TURN_OFF_AFTER seconds, it switches itself off.
 
-    POST /encender · POST /apagar · GET /estado · GET /foto.jpg     (todo con el token)
+    POST /turn_on · POST /turn_off · GET /status · GET /photo.jpg     (all with the token)
 """
 
 from __future__ import annotations
@@ -23,12 +23,12 @@ MAX_PENDING = 4 * 1024 * 1024
 
 
 def cut_jpeg(pending: bytearray) -> list[bytes]:
-    """Saca los JPEG completos (FFD8…FFD9) y deja en `pendiente` lo que aún no está entero."""
+    """Takes out the complete JPEGs (FFD8...FFD9) and leaves in `pending` what is not whole yet."""
     photos = []
     while True:
         ini = pending.find(b"\xff\xd8")
         if ini < 0:
-            del pending[:-1]   # puede quedar medio marcador
+            del pending[:-1]   # there may be half a marker left
             return photos
         end = pending.find(b"\xff\xd9", ini + 2)
         if end < 0:
@@ -93,7 +93,7 @@ class Camera:
         return self.photo if self.lit() else None
 
     def watch(self) -> None:
-        """Apaga la cámara si nadie la mira."""
+        """Switches the camera off if nobody is watching."""
         if self.process and self.clock() - self.requested > TURN_OFF_AFTER:
             self.turn_off()
 
@@ -144,7 +144,7 @@ def server(camera: Camera, token: str, address=("0.0.0.0", 8600)) -> ThreadingHT
                 return self._status()
             self._reply(404, b"{}")
 
-        def log_message(self, *args):   # sin registro: se pide una foto muchas veces por segundo
+        def log_message(self, *args):   # no log: a photo is requested many times per second
             pass
 
     return ThreadingHTTPServer(address, Request)
@@ -153,7 +153,7 @@ def server(camera: Camera, token: str, address=("0.0.0.0", 8600)) -> ThreadingHT
 def main() -> int:
     token = os.environ.get("WHITE_TOKEN", "")
     if not token:
-        print("Falta WHITE_TOKEN", file=sys.stderr)
+        print("WHITE_TOKEN is missing", file=sys.stderr)
         return 2
     camera = Camera(command_capture(os.environ.get("CAMERA_DEVICE", "/dev/video0"),
                                   int(os.environ.get("CAMERA_WIDTH", "640")),
@@ -166,7 +166,7 @@ def main() -> int:
             camera.watch()
 
     threading.Thread(target=watch, daemon=True).start()
-    print("Cámara lista (apagada)", flush=True)
+    print("Camera ready (off)", flush=True)
     s.serve_forever()
     return 0
 

@@ -41,7 +41,7 @@ def test_interpret_context_and_machine():
     assert (d["kind"], d["machine"], d["text"]) == ("machine", "PC", "copy the photos")
     # Talking about the PC without "turning on" is a normal context.
     assert interpret("remind me about the warranty when we talk about the PC", NOW, MACHINES)["kind"] == "context"
-    assert words_key("i start with the trading bot") == ["bot", "trading"]
+    assert words_key("i start with the trading bot") == ["trading", "bot"]
 
 
 @pytest.mark.parametrize("phrase", ["remind me to buy bread", "remind me when i open the", "remind me at 25",

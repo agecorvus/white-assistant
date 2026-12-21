@@ -71,7 +71,7 @@ def check(j) -> list[dict]:
     now = datetime.now(ZoneInfo(cfg.zone_hourly))
     path = cfg.dir_data / "watchdog.json"
     if watchdog.read(path):
-        old = [a for a in watchdog.alerts(path, now) if "no comprueba" in a["message"]]
+        old = [a for a in watchdog.alerts(path, now) if "has not checked" in a["message"]]
         steps.append(_step("Watchdog", "missing" if old else "ok",
                            old[0]["message"] if old else "It watches me from the outside every few minutes.",
                            "Check its cron task on the server." if old else ""))

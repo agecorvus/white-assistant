@@ -49,9 +49,9 @@ def _restart(tool: str, name: str):
 
 _PC = r"(?:the |my )?(?P<machine>pc|computer|machine [\w.-]+)"
 _POWER = re.compile(
-    r"\b(?P<verb>turn off|switch off|shut down|power off|restart|reboot|suspend|sleep|put|switch|change|start|boot) " + _PC
+    r"\b(?P<verb>(?:turn|switch|power)(?:ing)? off|shut(?:ting)? down|restart|reboot|suspend|sleep|put|switch|change|start|boot)(?:ing)? " + _PC
     + r"(?: (?P<sleep>to sleep))?(?: (?:in|into|to) (?P<system>windows|fedora|linux))?$"
-    r"|\bturn " + _PC.replace("machine>", "machine2>") + r" off$")
+    r"|\bturn(?:ing)? " + _PC.replace("machine>", "machine2>") + r" off$")
 
 
 def _power(tool: str, name: str):
@@ -62,7 +62,7 @@ def _power(tool: str, name: str):
             return None
         machine = (p["machine"] or p["machine2"]).removeprefix("machine ")
         machine = "PC" if machine in ("pc", "computer") else machine
-        verb, params = p["verb"] or "turn off", {}
+        verb, params = re.sub(r"(t?ing)\b", "", p["verb"] or "turn off"), {}
         if p["system"]:
             action = "change_system"
             params = {"system": "fedora" if p["system"] == "linux" else p["system"]}
@@ -92,12 +92,12 @@ def _package(tool: str, name: str):
 
     A system package on Linux machines; with "app", an app of the TrueNAS catalog."""
     def order(ctx: Context, _m):
-        m = _search(ctx, r"\b(?P<v>install|uninstall|remove)\s+(?:the\s+)?(?:(?P<app>app)\s+|(?:package|program)\s+)?"
-                    + _NAME + r"\s+" + _MACHINE)
+        m = _search(ctx, r"\b(?P<v>install|uninstall|remov)(?:e|ing)?\s+(?:the\s+)?(?:(?P<app>app)\s+|(?:package|program)\s+)?"
+                    + _NAME + r"(?:\s+(?P<app2>app))?\s+" + _MACHINE)
         if not m:
             return None
         remove = m["v"].lower() != "install"
-        if m["app"]:
+        if m["app"] or m["app2"]:
             if remove:
                 return Answer("I don't remove apps from the TrueNAS: it deletes data and is hard to undo. "
                               "Do it from its web page.", name)
@@ -123,10 +123,11 @@ def _install_on_pc(ctx: Context, _m) -> Answer | None:
 
 
 def _terminal(ctx: Context, _m) -> Answer | None:
-    m = _search(ctx, r"terminal\s+(?:of|on|in)\s+(?:the\s+)?(?P<machine>[\w.-]+)\s*(?:(?:run|execute)\b)?\s*:?\s*(?P<o>.+)$")
+    m = _search(ctx, r"terminal\s+(?:of|on|in)\s+(?:the\s+)?(?P<machine>[\w.-]+)(?:\s+of\s+them)?\s*(?:(?:run|execute)\b)?\s*:?\s*(?P<o>.+)$")
     if not m:
         return None
-    return use(ctx, "agent_terminal", "terminal", {"machine": m["machine"], "command": m["o"].strip()})
+    machine = "all_of" if m["machine"] == "all" else m["machine"]
+    return use(ctx, "agent_terminal", "terminal", {"machine": machine, "command": m["o"].strip()})
 
 
 def _name_device(ctx: Context, _m) -> Answer | None:
@@ -154,7 +155,7 @@ CHANGES = [
          _restart("dry_run_agent_task", "try_out_restart")),
     rule("restart", r"^(restart|reboot) (the )?(service|container|\S+ (service|container)) ",
          _restart("run_agent_task", "restart")),
-    rule("try_out_power", _DRY + _POWER.pattern.split("|\\bturn ")[0].replace(r"\b(?P<verb>", "(?P<verb>", 1),
+    rule("try_out_power", _DRY + _POWER.pattern.split("|\\bturn(?:ing)? ")[0].replace(r"\b(?P<verb>", "(?P<verb>", 1),
          _power("dry_run_agent_task", "try_out_power")),
     rule("power", "^(?=(turn|switch|shut|power|restart|reboot|suspend|sleep|put|change|start|boot) )(" + _POWER.pattern + ")",
          _power("run_agent_task", "power")),
@@ -168,8 +169,8 @@ CHANGES = [
     rule("search_package", r"^(is (the package )?\S+ installed|(search|look) for the package) ",
          _task("search_package", "search_package", r"is\s+(?:the\s+package\s+)?" + _NAME + r"\s+installed\s+" + _MACHINE,
                r"package\s+" + _NAME + r"\s+" + _MACHINE, field="package")),
-    rule("try_out_package", _DRY + r"(install|uninstall|remove)\b", _package("dry_run_agent_task", "try_out_package")),
-    rule("package", r"^((install|uninstall) |remove (the )?(package|program|app) )", _package("run_agent_task", "package")),
+    rule("try_out_package", _DRY + r"(install|uninstall|remov)(e|ing)?\b", _package("dry_run_agent_task", "try_out_package")),
+    rule("package", r"^((install|uninstall) |remove (the )?(package|program|app|\S+ app) )", _package("run_agent_task", "package")),
     rule("install_in_pc", r"^install ", _install_on_pc),
     rule("service_status", r"^(how is|(the )?status of|is) (the )?(service|\S+ service) ",
          _service("service_status", "service_status")),

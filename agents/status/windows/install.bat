@@ -1,14 +1,14 @@
 @echo off
-rem Instala el agente de White en Windows: copia a C:\WhiteAgente y lo arranca al iniciar sesion.
-rem Requisitos: Python 3 instalado. Ejecuta este .bat desde esta carpeta (clic derecho > Ejecutar como administrador).
+rem Installs the White agent on Windows: copies it to C:\WhiteAgent and starts it at logon.
+rem Needs Python 3. Run this .bat from this folder (right click > Run as administrator).
 if not exist "%~dp0agent.env" (
-  echo Falta agent.env: copia agent.env.example a agent.env y rellena AGENT_TOKEN y EQUIPO.
+  echo agent.env is missing: copy agent.env.example to agent.env and fill in AGENT_TOKEN and MACHINE.
   exit /b 1
 )
-mkdir C:\WhiteAgente 2>nul
-copy /Y "%~dp0agent_windows.py" C:\WhiteAgente\ >nul
-copy /Y "%~dp0agent.env" C:\WhiteAgente\ >nul
-icacls C:\WhiteAgente\agent.env /inheritance:r /grant:r "%USERNAME%:R" SYSTEM:R >nul
-schtasks /Create /F /TN WhiteAgente /SC ONLOGON /RL HIGHEST /TR "pythonw C:\WhiteAgente\windows_agent.py --config C:\WhiteAgente\agent.env"
-schtasks /Run /TN WhiteAgente
-echo Listo. En el panel el equipo deberia salir con agente en unos minutos.
+mkdir C:\WhiteAgent 2>nul
+copy /Y "%~dp0windows_agent.py" C:\WhiteAgent\ >nul
+copy /Y "%~dp0agent.env" C:\WhiteAgent\ >nul
+icacls C:\WhiteAgent\agent.env /inheritance:r /grant:r "%USERNAME%:R" SYSTEM:R >nul
+schtasks /Create /F /TN WhiteAgent /SC ONLOGON /RL HIGHEST /TR "pythonw C:\WhiteAgent\windows_agent.py --config C:\WhiteAgent\agent.env"
+schtasks /Run /TN WhiteAgent
+echo Done. The machine should show up in the panel with an agent in a few minutes.

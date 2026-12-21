@@ -35,7 +35,7 @@ def test_applies_live_and_resets(tmp_path, db):
     assert "Captain" in j.message("hello", "panel").text
     j.settings.reset()
     j.refresh_settings()
-    assert j.cfg.treatment == "Master" and j.cfg.limits["claude"].daily == 1.0
+    assert j.cfg.treatment == "Boss" and j.cfg.limits["claude"].daily == 1.0
 
 
 def test_permissions_only_harden(tmp_path, db):
@@ -56,7 +56,7 @@ def test_permissions_only_harden(tmp_path, db):
 def test_api_config(tmp_path):
     with TestClient(create_app(do_config(tmp_path, claude_key=""), dir_panel=tmp_path / "no")) as c:
         d = c.get("/api/config", headers=ADMIN).json()
-        assert d["values"]["treatment"] == "Master" and "serious" in d["options"]["tones"]
+        assert d["values"]["treatment"] == "Boss" and "serious" in d["options"]["tones"]
         delete = next(h for h in d["tools"] if h["name"] == "delete_history")
         assert delete["confirm_of_series"] and delete["confirm"]
         r = c.put("/api/config", headers=ADMIN, json={"treatment": "Captain", "silence": "",
@@ -67,7 +67,7 @@ def test_api_config(tmp_path):
         assert c.put("/api/config", headers=ADMIN, json={"tone": "fatal"}).status_code == 422
         assert c.get("/api/log?q=configuration", headers=ADMIN).json()["actions"]
         r = c.post("/api/config/reset", headers=ADMIN)
-        assert r.json()["values"]["treatment"] == "Master" and r.json()["changed_in_panel"] == []
+        assert r.json()["values"]["treatment"] == "Boss" and r.json()["changed_in_panel"] == []
         assert c.put("/api/config", json={"tone": "humor"}).status_code == 401
 
 

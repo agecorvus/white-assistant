@@ -64,7 +64,7 @@ def messages_gemini(messages: list[dict]) -> list[dict]:
 
 TONES_PROMPT = {
     "serious": "Sober, professional tone.",
-    "humor": "Friendly tone, with a short touch of humour now and then.",
+    "humor": "Friendly tone, with a short touch of humor now and then.",
     "white": (
         "Personality: a film-style AI butler. "
         "Efficient and competent, serious in manner, but with fine dry irony and light, "

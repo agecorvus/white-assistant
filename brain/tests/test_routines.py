@@ -74,7 +74,7 @@ def test_save_and_search_by_phrase(tmp_path):
     r = read(SLEEP)
     assert read(to_yaml(r)).steps[1].parameters == {"hours": 8}
     alm.save(r)
-    assert alm.search("Buenas noches, White").name == "going to sleep"
+    assert alm.search("Good night, White").name == "going to sleep"
     assert alm.search("something else") is None
 
 

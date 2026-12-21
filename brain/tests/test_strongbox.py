@@ -136,6 +136,6 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("STRONGBOX_KEY", generate_key())
     monkeypatch.setattr("sys.stdin", __import__("io").StringIO("s3cr3to\n"))
     assert main(["save", "router", "--user", "admin"]) == 0
-    assert main(["listing"]) == 0
+    assert main(["list"]) == 0
     output = capsys.readouterr().out
     assert "router" in output and "s3cr3to" not in output

@@ -1,23 +1,23 @@
-// White (fase 4): lo ÚNICO que puede hacer el agente del PC con privilegios.
-// El agente corre como el usuario dinámico «white-agente» (DynamicUser de su unidad).
-// Apagar, reiniciar, suspender, y arrancar white-choose-boot@windows|fedora.
-// Para quitarlo: sudo rm /etc/polkit-1/rules.d/50-white-agent.rules
+// White: the ONLY privileged things the PC's agent can do.
+// The agent runs as the dynamic user "white-agent" (DynamicUser in its unit).
+// Turn off, restart, suspend, and start white-choose-boot@windows|fedora.
+// To remove it: sudo rm /etc/polkit-1/rules.d/50-white-agent.rules
 polkit.addRule(function (action, subject) {
-    if (subject.user !== "white-agente") {
+    if (subject.user !== "white-agent") {
         return polkit.Result.NOT_HANDLED;
     }
-    var energia = [
+    var power = [
         "org.freedesktop.login1.power-off", "org.freedesktop.login1.power-off-multiple-sessions",
         "org.freedesktop.login1.reboot", "org.freedesktop.login1.reboot-multiple-sessions",
         "org.freedesktop.login1.suspend", "org.freedesktop.login1.suspend-multiple-sessions"
     ];
-    if (energia.indexOf(action.id) >= 0) {
+    if (power.indexOf(action.id) >= 0) {
         return polkit.Result.YES;
     }
     if (action.id === "org.freedesktop.systemd1.manage-units" && action.lookup("verb") === "start") {
-        var unidad = action.lookup("unit");
-        if (unidad === "white-choose-boot@windows.service" ||
-            unidad === "white-choose-boot@fedora.service") {
+        var unit = action.lookup("unit");
+        if (unit === "white-choose-boot@windows.service" ||
+            unit === "white-choose-boot@fedora.service") {
             return polkit.Result.YES;
         }
     }

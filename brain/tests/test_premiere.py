@@ -10,7 +10,7 @@ def test_first_time_simulates_and_asks_for_another_yes(tmp_path, db):
     res = j.confirm(pend, "user", "panel")
     assert res.ok and res.data["trial"] is True
     assert "first time" in res.text and "without touching anything" in res.text
-    assert [a["action"] for a in j.log.latest()] == ["turn_on_pc (test)"]
+    assert [a["action"] for a in j.log.latest()] == ["turn_on_pc (trial)"]
     # The real action waits for another "yes".
     fresh = res.data["pending"]
     assert fresh != pend and j.pending_items.open_ones()[0]["id"] == fresh

@@ -1,4 +1,4 @@
-# Servicio de la cámara. Contexto de construcción: esta carpeta.
+# Camera service. Build context: this folder.
 FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends v4l-utils \

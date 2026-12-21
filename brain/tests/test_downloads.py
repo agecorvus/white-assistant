@@ -34,8 +34,8 @@ def test_zip_only_with_code(tmp_path):
     root = mount(tmp_path)
     z = zipfile.ZipFile(io.BytesIO(pack(root, "desktop")))
     assert sorted(z.namelist()) == ["white-desktop/desktop.ini.example",
-                                    "white-desktop/white_desktop.py",
-                                    "white-desktop/web/mini.js"]
+                                    "white-desktop/web/mini.js",
+                                    "white-desktop/white_desktop.py"]
     assert pack(root, "../etc") is None and pack(root, "screen") is None
 
 

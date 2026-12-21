@@ -24,7 +24,7 @@ def test_uno_led_uses_the_wired_pin():
 def test_led_wired_by_the_cathode_turns_on_with_low():
     r = generate_code({"uno": "arduino_uno", "r1": "resistor", "l": "led"},
                        [("uno.5V", "l.anode"), ("l.cathode", "r1.a"), ("r1.b", "uno.D4")])
-    assert "turns on with LOW" in r["code"]
+    assert "lights with LOW" in r["code"]
     assert "? LOW : HIGH" in r["code"]
 
 
@@ -57,7 +57,7 @@ def test_parts_loose_ones_and_errors_remaining_in_the_notes():
 def test_led_on_an_input_only_pin_warns():
     r = generate_code({"esp": "esp32", "r": "resistor", "l": "led"},
                        [("esp.GPIO35", "r.a"), ("r.b", "l.anode"), ("l.cathode", "esp.GND")])
-    assert any("input only" in n for n in r["notes"])
+    assert any("input-only" in n for n in r["notes"])
 
 
 def test_without_board_o_pin_nonexistent():

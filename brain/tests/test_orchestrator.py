@@ -64,7 +64,7 @@ def test_answer_direct_points_spending(tmp_path, db):
     assert call["model"] == "claude-opus-5-5"
     assert call["max_tokens"] == 350  # chat without tools: short answer
     assert call["output_config"] == {"effort": "low"}
-    assert "Master" in call["system"][0]["text"]
+    assert "Boss" in call["system"][0]["text"]
     # Instructions and last message with a cache point (5-10% of the price on the next call).
     assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert call["messages"][-1] == {"role": "user", "content": [
@@ -131,7 +131,7 @@ def test_chat_without_tools_and_without_ai(tmp_path, db):
     # A general question goes to Claude, but without the list of tools (about 6 times cheaper).
     j.message("explain the theory of relativity in two sentences", "panel")
     assert "tools" not in fake.calls[0]
-    assert "you have no tools" in fake.calls[0]["system"][0]["text"]
+    assert "You have no tools" in fake.calls[0]["system"][0]["text"]
 
 
 def test_needs_tools():
@@ -188,7 +188,7 @@ def test_auto_chat_with_gemini(tmp_path, db):
     url, body = sent_items[0]
     assert "gemini-2.5-flash-lite:generateContent" in url and "key" not in url  # the key goes in a header
     assert body["contents"][-1] == {"role": "user", "parts": [{"text": "tell me something curious about octopuses"}]}
-    assert "you have no tools" in body["systemInstruction"]["parts"][0]["text"]
+    assert "You have no tools" in body["systemInstruction"]["parts"][0]["text"]
     # 1000 × $0.10/M + 100 × $0.40/M = $0.00014, charged to Gemini.
     assert abs(j.spending.spent("gemini", "month") - 0.00014) < 1e-9 and j.spending.spent("claude", "month") == 0
     assert r.data["ai"]["level"] == "gemini"
@@ -229,7 +229,7 @@ def test_by_voice_chat_goes_to_gemini_and_home_to_claude(tmp_path, db):
     j, fake, sent_items = mount_gemini(tmp_path, db, GEMINI_OK, ai_mode="medium")  # even if the setting is different
     r = j.message("tell me something curious about octopuses", "voice")
     assert r.via == "gemini" and fake.calls == []
-    j.message("how is the NAS?", "voice")
+    j.message("what does the NAS need?", "voice")
     assert len(sent_items) == 1 and len(fake.calls) == 1   # home matters stay with Claude
 
 
@@ -248,7 +248,7 @@ def test_spending_questions_without_ai(tmp_path, db):
 
 def test_gemini_requested_but_ago_missing_the_home_replies_haiku(tmp_path, db):
     j, fake, sent_items = mount_gemini(tmp_path, db, GEMINI_OK)
-    r = j.message("with gemini: how is the NAS?", "panel")
+    r = j.message("with gemini: what does the NAS need?", "panel")
     assert sent_items == [] and fake.calls[0]["model"] == "claude-haiku-5-5" and r.via == "claude"
 
 

@@ -68,7 +68,7 @@ def _operation(o: dict) -> str:
     portions = [str(o.get("hour", ""))[11:16] or "?", str(o.get("active", "?")), str(o.get("side", ""))]
     if o.get("result_pct") is not None:
         try:
-            portions.append(f"{float(o['result_pct']):+.2f} %")
+            portions.append(f"{float(o['result_pct']):+.2f}%")
         except (TypeError, ValueError):
             pass
     return " ".join(p for p in portions if p)
@@ -79,12 +79,12 @@ def text_bot(machine: str, e: dict) -> str:
     name = e.get("name", "program")
     cab = f"{name} ({machine}): {e.get('status', '?')}"
     if e.get("mode"):
-        cab += f", mode {e['mode']}"
+        cab += f", {e['mode']} mode"
     lines = [cab]
     active = e.get("active")
     if isinstance(active, list) and active:
         lines.append("  Assets: " + ", ".join(map(str, active[:10])))
-    ops = [o for o in e.get("latest_operaciones") or [] if isinstance(o, dict)]
+    ops = [o for o in e.get("latest_operations") or [] if isinstance(o, dict)]
     if ops:
         lines.append("  Last operations: " + "; ".join(_operation(o) for o in ops[-3:]))
     errors = e.get("errors")

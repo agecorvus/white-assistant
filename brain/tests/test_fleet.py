@@ -65,7 +65,7 @@ def test_token_own(fleet):
 
 def test_no_tasks_without_own_token(fleet):
     fleet.record("pihole", LOG, "")
-    with pytest.raises(ErrorTask, match="own token"):
+    with pytest.raises(ErrorTask, match="token of its own"):
         fleet.order("pihole", "disk_space", {}, False)
 
 
@@ -215,7 +215,7 @@ def test_api_restart_with_trial_and_confirmation(client):
     attend()
     assert say("restart the smbd service on pihole")["pending_items"]
     r = say("yes")
-    assert "encargada" in r["text"]
+    assert "assigned" in r["text"]
     t = client.get("/api/tasks", headers=PANEL).json()[0]
     assert t["action"] == "restart_service" and not t["trial"]
 
@@ -297,7 +297,7 @@ def test_power_listing_white():
 def test_power_never_to_all_machines(fleet):
     fleet.record("PC", LOG_PC, "")
     fleet.new_token("PC")
-    with pytest.raises(ErrorTask, match="never all of them"):
+    with pytest.raises(ErrorTask, match="never all at once"):
         fleet.order("all_of", "turn_off_machine", {}, True)
     with pytest.raises(ErrorTask, match="dry run"):
         fleet.order("PC", "turn_off_machine", {}, False)
@@ -317,7 +317,7 @@ def test_turn_on_never_to_all_and_requires_trial(fleet):
     fleet.record("pihole", {"system": "Debian", "version": "4", "capacities": []}, "")
     fleet.new_token("pihole")
     p = {"mac": "aa:bb:cc:dd:ee:ff"}
-    with pytest.raises(ErrorTask, match="never all of them"):
+    with pytest.raises(ErrorTask, match="never all at once"):
         fleet.order("all_of", "turn_on_machine", p, True)
     with pytest.raises(ErrorTask, match="dry run"):
         fleet.order("pihole", "turn_on_machine", p, False)
@@ -345,7 +345,7 @@ def test_api_power_of_pc(client):
     [t] = attend()
     assert t["action"] == "change_system" and t["params"] == {"system": "windows"} and t["trial"]
     assert say("restart the PC in Windows")["pending_items"]
-    assert "encargada" in say("yes")["text"]
+    assert "assigned" in say("yes")["text"]
     t = client.get("/api/tasks", headers=PANEL).json()[0]
     assert t["action"] == "change_system" and not t["trial"]
     attend()
@@ -498,7 +498,7 @@ def test_weather_without_ai(client, monkeypatch):
 def test_camera_in_the_second_monitor(client):
     """"turn on the camera on the second monitor" turns it on and opens the panel there."""
     r = client.post("/api/message", json={"text": "White, turn on the camera on the second monitor", "channel": "voice"}, headers=PANEL).json()
-    assert r["via"] == "rule:camera_in_monitor"
+    assert r["via"] == "rule:camera_turn_on"
     assert "not accept" not in r["text"]
 
 

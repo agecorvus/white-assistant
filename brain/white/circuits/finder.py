@@ -102,6 +102,7 @@ def voltage_requested(text: str) -> float | None:
 def by_function(text: str, voltage: float | None = None, maximum: int = 3) -> list[dict]:
     """Parts that match what is needed, from most to least likely."""
     searched = _words(text) - {"3.3", "5", "volts"}
+    literal = set(normalize(text).split()) - EMPTY
     voltage = voltage if voltage is not None else voltage_requested(text)
     candidates = []
     for m in MODELS.values():
@@ -115,6 +116,9 @@ def by_function(text: str, voltage: float | None = None, maximum: int = 3) -> li
         # passing one.
         if searched & _start(m.function):
             points += 0.5
+        # The very word that was said beats a synonym ("distance" before "obstacle").
+        if literal & set(normalize(m.function).split()):
+            points += 0.25
         if voltage and m.voltage and voltage not in m.voltage:
             continue  # asks for 3.3 V and the part only works at 5 V (or the other way round)
         candidates.append((points, m.verified, m))
