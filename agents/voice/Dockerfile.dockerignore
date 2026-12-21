@@ -1,4 +1,4 @@
-# Al constructor solo le llegan estos ficheros (así el .env nunca entra en el contexto).
+# Only these files reach the builder (so the .env never enters the context).
 *
 !apps/desktop/ear.py
 !apps/desktop/commands.py

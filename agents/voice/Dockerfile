@@ -1,4 +1,4 @@
-# Satélite de voz de White en el TrueNAS. Se construye desde la raíz del repositorio.
+# White's voice satellite on the server. Build it from the root of the repository.
 FROM python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends alsa-utils \
