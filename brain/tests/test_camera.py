@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from white import camera as module
 from white.main import create_app
 
-from .test_fleet import PANEL, do_config
+from .conftest import PANEL, do_config
 
 
 def test_settings_are_saved_and_validated(tmp_path):

@@ -4,11 +4,21 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from fastapi.testclient import TestClient
 
 from white.config import PRICES_BY_DEFAULT, Config, Limits
 from white.db import BaseData
+from white.fleet import Fleet
+from white.main import create_app
 
 TOKEN = "t" * 40
+
+# The fleet: its shared token, the two ways to authenticate and what an agent reports.
+TOKEN_COMMON = "a" * 40
+PANEL = {"Authorization": f"Bearer {TOKEN}"}
+COMMON = {"Authorization": f"Bearer {TOKEN_COMMON}"}
+LOG = {"system": "Debian 12", "version": "2",
+            "capacities": ["service_status", "disk_space", "restart_service", "terminal"]}
 
 
 def do_config(tmp_path, **changes) -> Config:
@@ -67,3 +77,21 @@ def db(tmp_path):
 @pytest.fixture
 def clock():
     return ClockFixed(datetime(2026, 12, 4, 12, 0, tzinfo=ZoneInfo("Europe/Madrid")))
+
+
+@pytest.fixture
+def fleet(db, clock):
+    return Fleet(db, "Europe/Madrid", clock, wait_result=0)
+
+
+def with_token(fleet, machine="pihole"):
+    fleet.record(machine, LOG, "192.168.1.20")
+    return fleet.new_token(machine)
+
+
+@pytest.fixture
+def fleet_client(tmp_path):
+    cfg = do_config(tmp_path, agent_token=TOKEN_COMMON, machines={"pihole": ("192.168.1.20", (22,))})
+    with TestClient(create_app(cfg, dir_panel=tmp_path)) as c:
+        c.app.state.white.fleet.wait_result = 0
+        yield c

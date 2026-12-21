@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from white.main import create_app
 from white.screen import Screen, is_private, seems_private, review, cover_secrets
 
-from .test_fleet import COMMON, PANEL, LOG, TOKEN_COMMON, do_config
+from .conftest import COMMON, PANEL, LOG, TOKEN_COMMON, do_config
 
 TERMINAL = """$ python app.py
 Traceback (most recent call last):
