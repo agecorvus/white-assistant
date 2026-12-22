@@ -1,0 +1,58 @@
+/* Workshop bar (views, undo, measure) */
+.bar-workshop { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; background: var(--panel, #0d1620); border: 1px solid var(--edge, #22384d); border-radius: 10px; margin-bottom: 6px; }
+.group-bar { display: flex; gap: 2px; padding-right: 6px; border-right: 1px solid var(--edge, #22384d); }
+.group-bar:last-child { border-right: 0; }
+.button-bar { background: transparent; color: inherit; border: 1px solid transparent; border-radius: 6px; padding: 5px 9px; font-size: 13px; cursor: pointer; }
+.button-bar:hover:not(:disabled) { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .4); }
+.button-bar:disabled { opacity: .35; cursor: default; }
+.button-bar.active { background: rgba(255, 209, 102, .2); border-color: #ffd166; }
+.status-workshop { margin: 4px 0 0; font: 12px ui-monospace, monospace; color: var(--dim, #8aa); }
+.inspector-workshop { display: grid; gap: 6px; }
+.inspector-title { margin: 0; font-weight: 600; }
+.field-inspector { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+.field-inspector input { width: 96px; background: rgba(255,255,255,.06); color: inherit; border: 1px solid var(--edge, #22384d); border-radius: 6px; padding: 3px 6px; }
+
+.brain-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.brain-3d[hidden] { display: none; }
+
+.panel-gestures { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 264px; padding: 10px;
+  background: rgba(6, 14, 26, .92); border: 1px solid rgba(80, 220, 255, .35); border-radius: 12px; backdrop-filter: blur(6px); font-size: 12px; }
+.panel-gestures[hidden] { display: none; }
+.panel-vision { right: 296px; }
+.cab-gestures { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.cab-gestures strong { flex: 1; }
+.point-camera { width: 9px; height: 9px; border-radius: 50%; background: #ff4d5e; animation: blink 1.2s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.visor-gestures { position: relative; width: 240px; height: 180px; border-radius: 8px; overflow: hidden; background: #000; }
+.visor-gestures video, .visor-gestures canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.visor-gestures video { opacity: .55; }
+.panel-camera { left: 12px; right: auto; top: 72px; bottom: auto; width: min(300px, 92vw); max-height: calc(100vh - 160px); overflow: auto; z-index: 60; }
+.panel-camera canvas { display: block; max-width: 100%; max-height: 34vh; width: auto; height: auto; margin: 0 auto; background: #000; border-radius: 6px; }
+.buttons-camera { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#btn-camera-hands[aria-pressed="true"] { outline: 2px solid #7dffb0; }
+.status-gestures { margin: 6px 0 2px; opacity: .85; }
+.settings-gestures label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; }
+.settings-gestures input[type=range] { width: 110px; }
+.legend-gestures { margin: 6px 0 0; opacity: .6; line-height: 1.35; }
+
+/* Machine traffic lights: colour + icon + text */
+.lights { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.light { border: 1px solid var(--edge); border-left: 6px solid var(--ok); border-radius: 10px; padding: 10px 12px; cursor: pointer; display: grid; gap: 4px; }
+.light.amber { border-left-color: var(--alert); }
+.light.red { border-left-color: var(--bad); }
+.light-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.light-icon { font-weight: 700; color: var(--ok); }
+.light.amber .light-icon { color: var(--alert); }
+.light.red .light-icon { color: var(--bad); }
+.light-text { margin-left: auto; font-size: 0.85em; }
+.light-detail { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--edge); overflow-wrap: anywhere; }
+.light-detail[hidden] { display: none; }
+
+/* “Camera only” view: your face on screen, no assistant. Size 1-4 from “make the camera bigger”. */
+body.only-camera .bar, body.only-camera .view { display: none !important; }
+body.only-camera .panel-gestures:not(.panel-camera) { display: none !important; }
+body.only-camera .panel-camera { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: auto; max-height: 96vh; }
+body.only-camera .panel-camera canvas { max-height: 50vh; max-width: 60vw; }
+body.only-camera.cam-t2 .panel-camera canvas { max-height: 65vh; max-width: 75vw; }
+body.only-camera.cam-t3 .panel-camera canvas { max-height: 80vh; max-width: 88vw; }
+body.only-camera.cam-t4 .panel-camera canvas { max-height: 92vh; max-width: 98vw; }

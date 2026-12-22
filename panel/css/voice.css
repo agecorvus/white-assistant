@@ -1,0 +1,85 @@
+/* ---------- voice mode (speakers): just the core, no written chat ---------- */
+#btn-speakers.active { color: var(--cyan); border-color: var(--cyan); box-shadow: 0 0 10px rgba(255, 255, 255, 0.35); }
+.hud, .hud-exit { display: none; }
+body.mode-voice { background: radial-gradient(ellipse at 50% 45%, #07131f 0%, #020409 70%); }
+body.mode-voice .bar,
+body.mode-voice .lateral,
+body.mode-voice .history,
+body.mode-voice .settings-orb,
+body.mode-voice .selector-ai,
+body.mode-voice .input .button { display: none; }
+body.mode-voice #view-assistant { grid-template-columns: 1fr; padding: 0; }
+body.mode-voice .middle { position: relative; gap: 0; }
+body.mode-voice .stage { flex: 1; height: auto; min-height: 0; }
+body.mode-voice .status-orb { bottom: 18%; color: var(--cyan-soft); letter-spacing: 0.4em; font-size: 11px; }
+/* Clean: the corner data only shows when asked for (D key or “show the data”). */
+body.mode-voice.data .hud { display: block; }
+body.mode-voice .hud-exit { display: none; }
+body.mode-voice:not(.data) .status-orb { opacity: 0.35; }
+.hud { position: absolute; inset: 0; pointer-events: none; font-size: 11px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--dim); }
+.hud b { color: var(--cyan-soft); font-weight: 500; }
+.hud small { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 0.15em; }
+.hud-up-left { position: absolute; top: 20px; left: 24px; color: var(--cyan-soft); letter-spacing: 0.3em; }
+.hud-up-left span { color: var(--cyan); text-shadow: 0 0 12px rgba(255, 255, 255, 0.6); }
+.hud-up-left small { color: var(--dim); }
+.hud-up-right { position: absolute; top: 20px; right: 70px; text-align: right; }
+.hud-data { position: absolute; right: 24px; bottom: 90px; margin: 0; text-align: right; }
+.hud-data dt { font-size: 9px; opacity: 0.7; }
+.hud-data dd { margin: 2px 0 12px; color: var(--cyan-soft); font-variant-numeric: tabular-nums; letter-spacing: 0.1em; }
+.hud-down { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); white-space: nowrap;
+  font-size: 10px; opacity: 0.55; }
+.hud-exit { position: absolute; top: 14px; right: 20px; z-index: 2; }
+/* The order is typed on a thin, almost invisible line, centred at the bottom. */
+body.mode-voice:not(.typing) .input { display: none; }
+body.mode-voice .input { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+  width: min(560px, 80vw); }
+body.mode-voice .input input { background: transparent; border: none; border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 0; text-align: center; color: var(--cyan-soft); }
+body.mode-voice .input input::placeholder { color: transparent; }
+body.mode-voice .input input:focus { box-shadow: none; border-bottom-color: rgba(255, 255, 255, 0.5); }
+@media (max-width: 700px) {
+  .hud-data { bottom: 110px; right: 14px; }
+  .hud-down { display: none; }
+  body.mode-voice .status-orb { bottom: 26%; }
+}
+.listing-models { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; display: grid; gap: 4px; }
+.listing-models .model3d { padding: 4px 8px; font-size: 12.5px; text-align: left; max-width: 75%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* Clean screen: just the orb. Text and panels come out of the ☰ menu */
+.menu-lines { position: relative; }
+.menu-drop { position: absolute; right: 0; top: 110%; z-index: 60; min-width: 220px; display: flex; flex-direction: column;
+  background: #07111c; border: 1px solid var(--edge); border-radius: 10px; padding: 6px; }
+.menu-drop[hidden] { display: none; }
+.menu-drop button { text-align: left; padding: 10px 12px; background: transparent; color: inherit; border: 0; border-radius: 8px; min-height: 44px; }
+.menu-drop button:hover, .menu-drop button[aria-pressed="true"] { background: rgba(255, 255, 255, .12); }
+.last-answer { position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); width: min(640px, 88%);
+  text-align: center; color: var(--cyan-soft, #9fe9f5); font-size: 15px; margin: 0; pointer-events: none; opacity: 0; transition: opacity .6s; }
+.last-answer.visible { opacity: 1; }
+#orb.listening { filter: drop-shadow(0 0 18px rgba(255, 255, 255, .8)); }
+body:not(.typing) #view-assistant .history,
+body:not(.typing) #view-assistant .input { display: none; }
+body:not(.panels) #view-assistant .lateral { display: none; }
+body:not(.panels) #view-assistant.grid { grid-template-columns: 1fr; }
+body:not(.typing):not(.panels) #view-assistant .stage { height: 78vh; }
+body.typing .last-answer { display: none; }
+
+/* The orb colour picker is hidden; it opens from the ☰ menu → “Orb colour”. */
+body.orb-settings:not(.mode-voice) .settings-orb { display: block; }
+
+/* Clean mobile: the bar only has ☰; watcher, spend, full screen, voice mode and sign out are in the menu. */
+@media (max-width: 700px) {
+  #chip-screen, #chip-spending, #btn-speakers, #btn-screen, #btn-exit { display: none !important; }
+}
+/* On a computer the menu does not repeat what is already in the bar. */
+@media (min-width: 701px) {
+  #menu-speakers, #menu-screen, #menu-exit { display: none; }
+}
+
+/* Exit always at hand in voice mode (the bar is hidden there): discreet, top right. */
+.voice-exit { display: none; }
+body.mode-voice .voice-exit { display: block; position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 50;
+  background: rgba(2, 8, 16, 0.55); color: var(--cyan-soft); border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px; padding: 8px 14px; font-size: 13px; opacity: 0.55; }
+body.mode-voice .voice-exit:active, body.mode-voice .voice-exit:hover { opacity: 1; }

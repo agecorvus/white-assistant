@@ -1,0 +1,81 @@
+/* Generated Arduino code */
+.code { max-height: 320px; overflow: auto; margin: 8px 0 0; padding: 8px; font-size: 12px; line-height: 1.4;
+          background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 6px;
+          white-space: pre; }
+
+/* ---------- workshop catalogue and simulation ---------- */
+.finder-parts { width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 6px 10px;
+  background: transparent; color: inherit; border: 1px solid var(--edge, #2a3a4a); border-radius: 8px; font: inherit; font-size: 13px; }
+.palette-groups { display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto; }
+.palette-groups h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.palette-groups .palette .without-verify { border-style: dashed; }
+.palette-groups .palette .verify { padding: 0 .45em; margin-left: -.3em; color: var(--ok, #4caf50); }
+.palette-groups .destacada { outline: 2px solid var(--alert); }
+.verdict { margin: 0 0 8px; padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 14px;
+  border: 1px solid currentColor; }
+.verdict.works { color: var(--ok); }
+.verdict.alerts { color: var(--alert); }
+.verdict.no-works { color: var(--bad); }
+.listing-problems li.info { border-left-color: var(--dim); color: var(--dim); }
+.listing-currents { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12px;
+  font-variant-numeric: tabular-nums; }
+.listing-currents li { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); }
+.listing-currents li.high { color: var(--alert); }
+.listing-currents li.excesiva { color: var(--bad); }
+
+/* ---------- workshop projects (Obsidian) ---------- */
+.form-project { display: flex; flex-direction: column; }
+.form-project[hidden] { display: none; }
+.listing-projects { list-style: none; margin: 10px 0 0; padding: 0; max-height: 180px; overflow-y: auto; font-size: 13px; }
+.listing-projects li { display: flex; align-items: baseline; gap: 4px; padding: 3px 6px; border-radius: 6px; }
+.listing-projects li.chosen { background: rgba(255, 255, 255, 0.1); }
+.link-project { background: none; border: 0; padding: 0; color: var(--cyan-soft); font: inherit; cursor: pointer; text-align: left; }
+.link-project:hover { text-decoration: underline; }
+.detail-project { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.detail-project[hidden] { display: none; }
+.detail-project select { margin-bottom: 0; background: var(--background-2); }
+.capture-project { width: 100%; border-radius: 8px; border: 1px solid var(--edge); }
+
+/* ---------- network and agents ---------- */
+.listing-network, .listing-tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; }
+.listing-network .node { display: grid; gap: 3px; }
+.marks { display: flex; flex-wrap: wrap; gap: 4px; }
+.stamp { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid currentColor; }
+.stamp.ok { color: var(--ok); }
+.stamp.alert { color: var(--alert); }
+.stamp.bad { color: var(--bad); }
+.stamp.dim { color: var(--dim); }
+.button-mini { padding: 3px 9px; font-size: 12px; }
+.token-new { display: grid; gap: 6px; margin-top: 10px; }
+.token-new[hidden] { display: none; }
+.token-new input { padding: 6px 8px; border-radius: 8px; background: var(--background); border: 1px solid var(--alert);
+  font-family: ui-monospace, monospace; font-size: 12px; }
+.subcard { margin: 14px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--dim); }
+.listing-tasks li { padding-left: 10px; border-left: 3px solid var(--dim); }
+.listing-tasks li.ok { border-left-color: var(--ok); }
+.listing-tasks li.error { border-left-color: var(--bad); }
+.listing-tasks li.alert { border-left-color: var(--alert); }
+.output-task { margin: 4px 0 0; max-height: 90px; overflow: auto; font-size: 11px; white-space: pre-wrap;
+  color: var(--dim); }
+.node .actions { display: flex; gap: 6px; margin-top: 2px; }
+
+/* ---------- prioritised alerts and popups ---------- */
+.row-silence { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.listing-problems li.dim-info { border-left-color: var(--dim); color: var(--dim); }
+.priority { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; padding: 1px 6px;
+  border-radius: 8px; border: 1px solid currentColor; }
+.priority.urgent { color: var(--bad); }
+.priority.important { color: var(--alert); }
+.priority.info { color: var(--dim); }
+.popups { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px;
+  z-index: 50; max-width: 380px; }
+.popup { background: rgba(10, 20, 30, .95); border: 1px solid var(--alert); border-radius: 10px;
+  padding: 10px 14px; cursor: pointer; box-shadow: 0 4px 18px rgba(0, 0, 0, .5); }
+.popup.urgent { border-color: var(--bad); }
+
+/* Network devices (ARP) */
+.listing-tasks li .button-mini { display: block; margin-top: 4px; }
+.known { margin-top: 6px; font-size: 13px; }
+.known summary { cursor: pointer; color: var(--dim); }
+.known ul { margin-top: 6px; }

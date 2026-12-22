@@ -66,4 +66,4 @@ With `TRIAL_FIRST_TIME=yes` each kind of action is simulated the first time. `PC
 - **A new order without AI:** add a `rule(...)` to the file of its topic in `brain/white/rules/`.
 - **A new ability:** add a function with the `@tool` decorator in `brain/white/tools/`; it is found automatically. Use `confirm=True` if it changes something.
 - **A new workshop part:** add it to one of the parts files in `brain/white/circuits/`, with the source of its data.
-- **Your own look:** `panel/styles.css` and `panel/js` are served as they are, without a build step.
+- **Your own look:** `panel/css` and `panel/js` are served as they are, without a build step.

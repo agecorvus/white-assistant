@@ -1,0 +1,38 @@
+/* ---------- 3D workshop ---------- */
+.stage-3d {
+  position: relative; flex: 1; min-height: 320px;
+  border: 1px solid var(--edge); border-radius: var(--radio); overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #16181c, #050506 75%);
+}
+#canvas-workshop { width: 100%; height: 100%; display: block; touch-action: none; }
+.track {
+  position: absolute; top: 10px; left: 12px; font-size: 13px; color: var(--cyan-soft);
+  text-shadow: 0 0 6px #000;
+}
+.subtitle {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%);
+  max-width: 80%; padding: 6px 14px; border-radius: 10px; text-align: center;
+  background: rgba(5, 5, 6, 0.75); border: 1px solid var(--edge);
+}
+.subtitle:empty { display: none; }
+.help-workshop { margin: 0; font-size: 12px; color: var(--dim); }
+.palette { display: flex; flex-wrap: wrap; gap: 6px; }
+.palette .button { padding: 5px 10px; font-size: 13px; }
+.row-buttons { display: flex; gap: 6px; margin-top: 8px; }
+.listing-problems li { font-size: 13px; padding-left: 10px; border-left: 3px solid var(--alert); }
+.listing-problems li.error { border-left-color: var(--bad); }
+.listing-problems li.ok { border-left-color: var(--ok); }
+.listing-purchase li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.listing-purchase a { color: var(--cyan-soft); }
+
+/* ---------- access ---------- */
+dialog {
+  border: 1px solid var(--edge); border-radius: var(--radio);
+  background: var(--background-2); color: var(--text); max-width: 420px;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+dialog input {
+  width: 100%; margin: 6px 0 12px; padding: 9px 12px; border-radius: 10px;
+  background: var(--background); border: 1px solid var(--edge);
+}
+.error { color: var(--bad); }
