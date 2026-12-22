@@ -127,7 +127,7 @@ White is used daily in a real home lab in Spanish. This repository is its Englis
 | Part | State |
 |---|---|
 | Brain, rules, tools, agents, desktop app, scripts | In English |
-| Web panel | In English; the main views were opened in a headless browser. Voice, camera and hand gestures not yet tried after the translation |
+| Web panel | In English; views, camera, hand tracking, object vision and the assembly simulation checked in a headless browser with a fake camera. Real hands and real speech not yet tried after the translation |
 | Documentation | In `docs/` |
 | Code layout | Python, JavaScript and CSS split by topic |
 
