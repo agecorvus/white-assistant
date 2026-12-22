@@ -204,9 +204,8 @@ export class BarWorkshop {
     g.renderOrder = 999;
     this.rule = g;
     this.workshop.e.scene.add(g);
-    this.workshop.toTrack(`Distancia: ${text}`);
+    this.workshop.toTrack(`Distance: ${text}`);
   }
-this.workshop.toTrack(`Distance: ${text}`);
   // ---------- inspector ----------
 
   _turnOf(g) { return Math.round(((g.rotation.y * 180) / Math.PI) % 360 * 10) / 10; }

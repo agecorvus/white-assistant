@@ -115,7 +115,7 @@ export class ModeVoice {
       if (Ctx) { this.ctx = this.ctx || new Ctx(); this.ctx.resume?.(); }
     } catch { /* does not matter */ }
     if (!this.synthesis || this._unlocked) return;
-    } catch { /* does not matter */ }
+    this._unlocked = true;
     const u = new SpeechSynthesisUtterance(".");
     u.volume = 0.01;
     this.synthesis.speak(u);
@@ -267,11 +267,11 @@ export class ModeVoice {
     this.synthesis?.cancel();
     try { this.source?.stop(); } catch { /* already stopped */ }
     this.source = null;
-    try { this.source?.stop(); } catch { /* already stopped */ }
-    this._closeTouch?.();
     if (this.audio) { this.audio.onended = this.audio.onerror = null; try { this.audio.pause(); } catch { /* does not matter */ } }
+    this._closeTouch?.();
+    this.orb.hush?.();   // ?.: an old orb.js in the cache does not break the panel
     if (this.orb.statusCurrent === "speaking") this.orb.status("idle");
-  this.orb.hush?.();   // ?.: an old orb.js in the cache does not break the panel
+  }
 
   _hud() {
     if (!this.active) return;

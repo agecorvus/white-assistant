@@ -93,8 +93,8 @@ export class Orb {
 
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* does not matter */ }
-    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { /* does not matter */ }
     // Defaults first: that way an odd saved value breaks nothing.
+    this.color = [242, 245, 248];
     this.nameColor = "white_color";
     this.style = "white";
     this._createParticles();

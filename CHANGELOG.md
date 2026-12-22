@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed syntax errors and lost lines in the web panel (voice, orb and workshop bar) left by the translation; the panel loads again.
 - The web server is split by topic: `main.py` only builds the app, `startup.py` starts White and `routes/` has the API.
 - The core, the fleet, the orchestrator, the validator, the parts catalogue and the workshop tools are split by topic.
 - Guides for agents, voice, workshop, mobile, desktop, security, robustness and scripts.
