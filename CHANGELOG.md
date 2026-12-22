@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The panel is being split by topic: `js/app/` for the screens and `js/workshop/kit/` for the 3D models of each family of parts.
 - Fixed syntax errors and lost lines in the web panel (voice, orb and workshop bar) left by the translation; the panel loads again.
 - Screenshots in the README. Fixed how a part's voltages and a single action are written.
 - The web server is split by topic: `main.py` only builds the app, `startup.py` starts White and `routes/` has the API.
