@@ -1,0 +1,48 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r brain/requirements-dev.txt pyflakes
+      - name: Undefined names
+        # Re-exports and "is it installed?" imports are intentional, so only undefined names fail.
+        run: "! python -m pyflakes brain/white agents apps scripts | grep 'undefined name'"
+      - name: Brain, agents, desktop app and scripts
+        run: |
+          for dir in brain agents/* apps/desktop scripts/maintenance; do
+            [ -n "$(find "$dir" -name 'test_*.py')" ] || continue
+            echo "::group::$dir"
+            (cd "$dir" && python -m pytest -q -p no:cacheprovider)
+            echo "::endgroup::"
+          done
+
+  panel:
+    name: Web panel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax
+        run: |
+          for file in panel/js/*.js panel/js/*/*.js panel/js/*/*/*.js; do
+            node --check --input-type=module < "$file" || { echo "$file"; exit 1; }
+          done
+      - name: Tests
+        working-directory: panel
+        run: for test in tests/*.mjs; do node "$test"; done

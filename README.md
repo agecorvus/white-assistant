@@ -2,6 +2,8 @@
 
 # White Assistant
 
+[![Tests](https://github.com/agecorvus/white-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/agecorvus/white-assistant/actions/workflows/tests.yml)
+
 **A self-hosted personal assistant for your home lab, with voice, memory, a 3D holographic panel and an electronics workshop.**
 
 It runs on your own server, your data stays on it, and it asks before it touches anything.
