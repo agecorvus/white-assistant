@@ -127,7 +127,7 @@ White is used daily in a real home lab in Spanish. This repository is its Englis
 | Brain, rules, tools, agents, desktop app, scripts | In English |
 | Web panel | In English; the main views were opened in a headless browser. Voice, camera and hand gestures not yet tried after the translation |
 | Documentation | In `docs/` |
-| Code layout | Python and the main JavaScript split by topic; the workshop, orb, CSS and HTML files are still large |
+| Code layout | Python and JavaScript split by topic; the CSS and HTML of the panel are still one file each |
 
 Expect changes while this table exists. [CHANGELOG.md](CHANGELOG.md) lists what is new.
 
