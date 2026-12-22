@@ -10,6 +10,14 @@ It runs on your own server, your data stays on it, and it asks before it touches
 
 </div>
 
+![The assistant view: orb, chat and the state of your machines](docs/images/panel-assistant.png)
+
+| 3D workshop | Settings |
+|---|---|
+| ![Electronics workshop with an Arduino, a breadboard, an LED and a resistor](docs/images/panel-workshop.png) | ![Settings: name, tone, voice, AI and spending limits](docs/images/panel-settings.png) |
+
+*Screenshots of a fresh install with example data.*
+
 ---
 
 ## What it does
@@ -117,7 +125,7 @@ White is used daily in a real home lab in Spanish. This repository is its Englis
 | Part | State |
 |---|---|
 | Brain, rules, tools, agents, desktop app, scripts | In English |
-| Web panel | In English; translated recently, so not yet tried in every screen |
+| Web panel | In English; the main views were opened in a headless browser. Voice, camera and hand gestures not yet tried after the translation |
 | Documentation | In `docs/` |
 | Code layout | Python split by topic; a few large panel files (JavaScript and CSS) are still to be split |
 

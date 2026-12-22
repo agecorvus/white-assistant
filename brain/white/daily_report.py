@@ -43,7 +43,8 @@ def build(now: datetime, log, cards: list[dict], spending, pending_items: list[d
         for f in completed:
             account[f["action"]] = account.get(f["action"], 0) + 1
         top = ", ".join(f"{a} ×{n}" if n > 1 else a for a, n in sorted(account.items(), key=lambda x: -x[1])[:3])
-        lines.append(f"White has done {len(completed)} actions: {top}")
+        word = "action" if len(completed) == 1 else "actions"
+        lines.append(f"White has done {len(completed)} {word}: {top}")
     else:
         lines.append("White has not done anything today")
 

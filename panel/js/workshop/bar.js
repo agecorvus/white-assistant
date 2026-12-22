@@ -257,7 +257,7 @@ export class BarWorkshop {
     this.fields.z.value = (g.position.z * MM).toFixed(2);
     this.fields.turn.value = this._turnVisible;
     this.fields.scale.value = g.scale.x.toFixed(2);
-    this.infoPart.textContent = [m.fn, m.voltage ? `${m.voltage} V` : "", m.consumption_ma ? `≈ ${m.consumption_ma} mA` : "",
+    this.infoPart.textContent = [m.fn, m.voltage?.length ? `${[m.voltage].flat().join(" or ")} V` : "", m.consumption_ma ? `≈ ${m.consumption_ma} mA` : "",
       m.price != null ? `${m.price.toFixed(2)} €` : ""]
       .filter(Boolean).join(" · ");
   }
