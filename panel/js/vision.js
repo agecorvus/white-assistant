@@ -120,8 +120,8 @@ export class Vision {
       this.video.srcObject = this.flow; await this.video.play();
       if (!this.detector) {
         this.toStatus("loading", "Loading the detector (local)…");
-        const { FilesetResolve, ObjectDetector } = await import("../vendor/mediapipe/vision_bundle.mjs");
-        const wasm = await FilesetResolve.forVisionTasks(PATH);
+        const { FilesetResolver, ObjectDetector } = await import("../vendor/mediapipe/vision_bundle.mjs");
+        const wasm = await FilesetResolver.forVisionTasks(PATH);
         const base = (delegate) => ({ baseOptions: { modelAssetPath: PATH + "efficientdet_lite0.tflite", delegate }, runningMode: "VIDEO", scoreThreshold: this.threshold, maxResults: 12 });
         try { this.detector = await ObjectDetector.createFromOptions(wasm, base("GPU")); }
         catch { this.detector = await ObjectDetector.createFromOptions(wasm, base("CPU")); }

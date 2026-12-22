@@ -10,7 +10,7 @@ export function beginCamera({ $, workshop }) {
   const panel = $("panel-camera"), canvas = $("canvas-camera"), status = $("status-camera");
   const withoutMirror = document.createElement("canvas");   // the unflipped image, to look for hands
   let settings = { turn: 0, flip_h: false, flip_v: false, size: 1 };
-  let lit = false, viendo = false, hands = null, detector = null;
+  let lit = false, viendo = false, hands = null, detector = null, handsError = "";
 
   function applySize() {
     for (let n = 1; n <= 4; n++) document.body.classList.toggle("cam-t" + n, (settings.size || 1) === n);
@@ -76,7 +76,7 @@ export function beginCamera({ $, workshop }) {
             // Shown as in a mirror (head to the left → image to the left). Hands use the unflipped image.
             draw(canvas, image, settings.turn, settings.flip_h ? 1 : -1, settings.flip_v ? -1 : 1);
             if (hands) searchHands(image);
-            else status.textContent = "Camera on. Nothing is recorded.";
+            else status.textContent = handsError || "Camera on. Nothing is recorded.";
           }
           image.close();
         } else status.textContent = "Waiting for the image…";
@@ -97,12 +97,13 @@ export function beginCamera({ $, workshop }) {
   }
 
   async function kickOffHands() {
+    handsError = "";
     const t = workshop();
     if (!t) { status.textContent = "Open the 3D workshop first."; return; }
     status.textContent = "Loading the hand model…";
     if (!detector) {
-      const { FilesetResolve, HandLandmarker } = await import("../vendor/mediapipe/vision_bundle.mjs");
-      const wasm = await FilesetResolve.forVisionTasks("./vendor/mediapipe/");
+      const { FilesetResolver, HandLandmarker } = await import("../vendor/mediapipe/vision_bundle.mjs");
+      const wasm = await FilesetResolver.forVisionTasks("./vendor/mediapipe/");
       const create = (delegate) => HandLandmarker.createFromOptions(wasm, {
         baseOptions: { modelAssetPath: "./vendor/mediapipe/hand_landmarker.task", delegate },
         runningMode: "VIDEO", numHands: 2,
@@ -126,7 +127,7 @@ export function beginCamera({ $, workshop }) {
   $("btn-camera-flip-h").addEventListener("click", () => adjust({ flip_h: !settings.flip_h }));
   $("btn-camera-flip-v").addEventListener("click", () => adjust({ flip_v: !settings.flip_v }));
   $("btn-camera-hands").addEventListener("click", () => (hands ? stopHands() : kickOffHands().catch(() => {
-    status.textContent = "The hand model could not be loaded.";
+    status.textContent = handsError = "The hand model could not be loaded.";
   })));
 
   // It can be turned on by voice: checked every few seconds.

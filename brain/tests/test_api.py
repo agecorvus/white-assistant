@@ -248,3 +248,11 @@ def test_budget_accepts_parts_outside_the_catalog():
     from white.tools.assembly import budget_assembly
     r = budget_assembly(None, {"parts": ["zorglub cuantico xq7"]})
     assert r.ok and r.data["purchase"]
+
+
+def test_security_header_allows_webassembly_but_not_eval():
+    """Hand tracking and vision are WebAssembly: without this the camera features never start."""
+    from white.main import HEADERS
+    policy = HEADERS["Content-Security-Policy"]
+    assert "script-src 'self' 'wasm-unsafe-eval';" in policy
+    assert " 'unsafe-eval'" not in policy

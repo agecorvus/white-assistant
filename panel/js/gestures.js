@@ -88,8 +88,8 @@ export class Gestures {
     this.toStatus("loading", "Loading the hand model…");
     try {
       if (!this.detector) {
-        const { FilesetResolve, HandLandmarker } = await import("../vendor/mediapipe/vision_bundle.mjs");
-        const wasm = await FilesetResolve.forVisionTasks(PATH);
+        const { FilesetResolver, HandLandmarker } = await import("../vendor/mediapipe/vision_bundle.mjs");
+        const wasm = await FilesetResolver.forVisionTasks(PATH);
         const create = (delegate) => HandLandmarker.createFromOptions(wasm, {
           baseOptions: { modelAssetPath: PATH + "hand_landmarker.task", delegate },
           runningMode: "VIDEO", numHands: 2,

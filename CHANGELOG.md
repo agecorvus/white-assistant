@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: hand gestures and object vision did not start (a wrong MediaPipe name, and the security header blocked WebAssembly).
 - The panel JavaScript is split by topic: `js/app/`, `js/orb/`, `js/workshop/bench/` and the 3D models in `js/workshop/models/` and `js/workshop/kit/`. The styles are in `panel/css/`.
 - Fixed syntax errors and lost lines in the web panel (voice, orb and workshop bar) left by the translation; the panel loads again.
 - Screenshots in the README. Fixed how a part's voltages and a single action are written.
